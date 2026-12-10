@@ -178,6 +178,8 @@ object RadioEngine {
      * closes it, like the dongle.
      */
     external fun openTcpNative(host: String, port: Int): String
+    /** 2.1: the same for a SpyServer (Airspy HF+, R2 / Mini, RTL-SDR): iqsource_spy.hpp. */
+    external fun openSpyNative(host: String, port: Int): String
 
     /**
      * 13b: the call letters licensed on the frequency about to be tuned, from the

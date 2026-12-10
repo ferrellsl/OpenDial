@@ -31,6 +31,19 @@
             app:title="@string/setting_tcp_port"
             app:useSimpleSummaryProvider="true" />
 
+        <!-- 2.1: SpyServer's address (shown instead of rtl_tcp's when it is the source) -->
+        <EditTextPreference
+            app:defaultValue=""
+            app:key="spy_host"
+            app:title="@string/setting_spy_host"
+            app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:defaultValue="5555"
+            app:key="spy_port"
+            app:title="@string/setting_spy_port"
+            app:useSimpleSummaryProvider="true" />
+
         <Preference
             app:selectable="false"
             app:summary="@string/setting_source_help" />

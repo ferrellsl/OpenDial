@@ -37,6 +37,8 @@ void Settings::load() {
     amDeemphasis = iniInt(S, L"AmDeemphasis", 1) != 0;
     volume = std::min(std::max(iniInt(S, L"Volume", 100), 0), 100);
     device = std::max(iniInt(S, L"Device", 0), 0);
+    source = std::min(std::max(iniInt(S, L"Source", 0), 0), 1);
+    spyAddr = iniStr(S, L"SpyServer");
     recWhat = std::min(std::max(iniInt(S, L"RecordWhat", 0), 0), 2);
     recIqLimitS = std::max(iniInt(S, L"RecordIqLimit", 60), 0);
     recFolder = widen(iniStr(S, L"RecordFolder"));
@@ -80,6 +82,8 @@ void Settings::save() const {
     num(S, L"AmDeemphasis", amDeemphasis);
     num(S, L"Volume", volume);
     num(S, L"Device", device);
+    num(S, L"Source", source);
+    put(S, L"SpyServer", spyAddr);
     num(S, L"RecordWhat", recWhat);
     num(S, L"RecordIqLimit", recIqLimitS);
     put(S, L"RecordFolder", narrow(recFolder));

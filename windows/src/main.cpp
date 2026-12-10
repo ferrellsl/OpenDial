@@ -1,6 +1,7 @@
 // OpenDial for Windows: the window. Win32 + Direct2D/DirectWrite, drawn the way the
 // Android app's tablet screen looks: the VFD frequency, HD1-HD8, favorites, now playing with
 // album art, and a right-hand pane with the signal details or the traffic/weather maps.
+#include <winsock2.h>   // 2.1: before windows.h; the SpyServer source uses sockets
 #include <windows.h>
 #include <windowsx.h>
 #include <commctrl.h>
@@ -1087,13 +1088,27 @@ void settingsCounts(HWND dlg) {
     SetDlgItemTextW(dlg, IDC_LOGOS, widen(fmt("Saved station logos: %d", logos)).c_str());
 }
 
+static int g_spyIndex = 1;                       // which Receiver entry is SpyServer
+
+// 2.1: the SpyServer address row is only enabled when SpyServer is the receiver.
+static void spyRowShown(HWND dlg) {
+    BOOL on = comboGet(dlg, IDC_DEVICE) == g_spyIndex;
+    EnableWindow(GetDlgItem(dlg, IDC_SPYADDR), on);
+    EnableWindow(GetDlgItem(dlg, IDC_SPYLABEL), on);
+}
+
 INT_PTR CALLBACK settingsProc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
     switch (msg) {
     case WM_INITDIALOG: {
         int n = (int)rtlsdr_get_device_count();
         for (int i = 0; i < n; i++) comboAdd(dlg, IDC_DEVICE, fmt("%d: ", i) + rtlsdr_get_device_name(i));
         if (n == 0) comboAdd(dlg, IDC_DEVICE, "0: (no RTL-SDR found)");
-        comboSet(dlg, IDC_DEVICE, std::min(app.cfg.device, std::max(n - 1, 0)));
+        g_spyIndex = std::max(n, 1);                   // 2.1: the last entry = SpyServer
+        comboAdd(dlg, IDC_DEVICE, "SpyServer on the network (Airspy HF+, R2, RTL-SDR)");
+        comboSet(dlg, IDC_DEVICE, app.cfg.source == 1 ? g_spyIndex : std::min(app.cfg.device, std::max(n - 1, 0)));
+        SetDlgItemTextW(dlg, IDC_SPYADDR, widen(app.cfg.spyAddr).c_str());
+        SendDlgItemMessageW(dlg, IDC_SPYADDR, EM_SETCUEBANNER, TRUE, (LPARAM)L"e.g. 192.168.1.20 or 192.168.1.20:5555");
+        spyRowShown(dlg);
         comboAdd(dlg, IDC_GAIN, "Auto (recommended)");
         int sel = 0;
         for (int i = 0; i < (int)(sizeof GAIN_STEPS / sizeof GAIN_STEPS[0]); i++) {
@@ -1138,6 +1153,9 @@ INT_PTR CALLBACK settingsProc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
     }
     case WM_COMMAND:
         switch (LOWORD(wp)) {
+        case IDC_DEVICE:
+            if (HIWORD(wp) == CBN_SELCHANGE) spyRowShown(dlg);
+            return TRUE;
         case IDC_CLEARBLOCKED:
             if (MessageBoxW(dlg, L"Show all blocked pictures again?", L"Clear blocked pictures", MB_YESNO | MB_ICONQUESTION) == IDYES) {
                 artblock::clear();
@@ -1162,7 +1180,12 @@ INT_PTR CALLBACK settingsProc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
             Settings old = app.cfg;
             int g = comboGet(dlg, IDC_GAIN);
             app.cfg.gainTenths = g <= 0 ? -1 : GAIN_STEPS[g - 1];
-            app.cfg.device = std::max(comboGet(dlg, IDC_DEVICE), 0);
+            int dev = std::max(comboGet(dlg, IDC_DEVICE), 0);
+            app.cfg.source = dev == g_spyIndex ? 1 : 0;
+            if (app.cfg.source == 0) app.cfg.device = dev;
+            wchar_t addr[256] = L"";
+            GetDlgItemTextW(dlg, IDC_SPYADDR, addr, 256);
+            app.cfg.spyAddr = trim(narrow(addr));
             app.cfg.audioSource = std::max(comboGet(dlg, IDC_HDMODE), 0);
             app.cfg.unmatchedPlaysHd = comboGet(dlg, IDC_MISMATCH) != 1;
             app.cfg.stereoMode = std::max(comboGet(dlg, IDC_STEREO), 0);
@@ -1174,7 +1197,8 @@ INT_PTR CALLBACK settingsProc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
             app.cfg.recFolder = g_recFolder;
             app.cfg.save();
             if (running()) {
-                if (old.device != app.cfg.device) {
+                if (old.device != app.cfg.device || old.source != app.cfg.source ||
+                    (app.cfg.source == 1 && old.spyAddr != app.cfg.spyAddr)) {
                     app.radio->stop();
                     app.radio->start();
                 } else {
@@ -1632,6 +1656,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
         return 0;
     }
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    WSADATA wsa;                                   // 2.1: sockets, for the SpyServer source
+    WSAStartup(MAKEWORD(2, 2), &wsa);
     hidef_log_open(narrow(localDir() + L"\\hidefradio.log").c_str());
     INITCOMMONCONTROLSEX icc{sizeof icc, ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&icc);

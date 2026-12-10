@@ -28,6 +28,12 @@ std::string openTcp(const std::string &host, int port) {
     jni_free(h);
     return r;
 }
+std::string openSpy(const std::string &host, int port) {
+    jstring h = jstr(host);
+    std::string r = str(J(openSpyNative)(&env, nullptr, h, port));
+    jni_free(h);
+    return r;
+}
 void closeDongle() { J(closeDongleNative)(&env, nullptr); }
 bool isDongleOpen() { return J(isDongleOpenNative)(&env, nullptr); }
 std::string startStream(int f, int g, int h) { return str(J(startStreamNative)(&env, nullptr, f, g, h)); }

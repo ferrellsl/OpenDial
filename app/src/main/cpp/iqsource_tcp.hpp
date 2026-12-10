@@ -361,6 +361,8 @@ private:
         cv_.notify_all();
     }
 
+public:
+    // Also used by the SpyServer source (iqsource_spy.hpp), which connects the same way.
     static bool connectWithTimeout(int s, const sockaddr *addr, socklen_t len, int ms, std::string *why) {
         const int flags = fcntl(s, F_GETFL, 0);
         fcntl(s, F_SETFL, flags | O_NONBLOCK);
@@ -389,6 +391,7 @@ private:
         return true;
     }
 
+private:
     const int fd_;
     const std::string where_;
     const int tuner_, gainCount_;

@@ -22,3 +22,5 @@
 #define IDC_RECLIMIT        1051
 #define IDC_RECFOLDER       1052
 #define IDC_RECBROWSE       1053
+#define IDC_SPYADDR         1054
+#define IDC_SPYLABEL        1055

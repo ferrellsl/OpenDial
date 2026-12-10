@@ -37,6 +37,10 @@ object Settings {
     const val SOURCE_USB = "usb"
     const val SOURCE_TCP = "tcp"
     const val DEFAULT_TCP_PORT = 1234             // rtl_tcp's own default
+    const val SOURCE_SPY = "spy"                  // 2.1: SpyServer (Airspy HF+, R2 / Mini, RTL-SDR)
+    const val KEY_SPY_HOST = "spy_host"           // 2.1: the SpyServer's name or address
+    const val KEY_SPY_PORT = "spy_port"           // 2.1: its port, as text ("5555")
+    const val DEFAULT_SPY_PORT = 5555             // SpyServer's own default
     const val KEY_AM_DEEMPH = "am_deemph"         // build 21: NRSC-1 de-emphasis on analog AM (a switch, on by default)
 
     // 1.3 (build 34): recording (Recorder.kt).
@@ -170,10 +174,23 @@ object Settings {
      * a dongle on another computer running rtl_tcp, over the network ([tcpHost], [tcpPort]).
      * Takes effect the next time the radio starts.
      */
-    fun useTcp(context: Context): Boolean = prefs(context).getString(KEY_SOURCE, SOURCE_USB) == SOURCE_TCP
-    fun tcpHost(context: Context): String = prefs(context).getString(KEY_TCP_HOST, "")?.trim() ?: ""
-    fun tcpPort(context: Context): Int =
+    /*
+     * 2.1: SpyServer is the second network source. useTcp() is true for both ("the samples come
+     * over the network"), and tcpHost() / tcpPort() give the chosen server's address, so the
+     * rest of the app treats the two alike; useSpy() tells them apart where it matters (which
+     * native call opens it, and the words on screen).
+     */
+    fun useTcp(context: Context): Boolean = prefs(context).getString(KEY_SOURCE, SOURCE_USB).let { it == SOURCE_TCP || it == SOURCE_SPY }
+    fun useSpy(context: Context): Boolean = prefs(context).getString(KEY_SOURCE, SOURCE_USB) == SOURCE_SPY
+    fun tcpHost(context: Context): String =
+        prefs(context).getString(if (useSpy(context)) KEY_SPY_HOST else KEY_TCP_HOST, "")?.trim() ?: ""
+    fun tcpPort(context: Context): Int = if (useSpy(context))
+        prefs(context).getString(KEY_SPY_PORT, "")?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 } ?: DEFAULT_SPY_PORT
+    else
         prefs(context).getString(KEY_TCP_PORT, "")?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 } ?: DEFAULT_TCP_PORT
+    /** 2.1: "rtl_tcp server" / "SpyServer", for the messages. */
+    fun serverName(context: Context): String =
+        context.getString(if (useSpy(context)) R.string.server_spy else R.string.server_tcp)
 
     fun amDeemphasis(context: Context): Boolean = prefs(context).getBoolean(KEY_AM_DEEMPH, true)
 

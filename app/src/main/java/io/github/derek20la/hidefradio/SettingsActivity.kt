@@ -122,20 +122,34 @@ class SettingsActivity : AppCompatActivity() {
 
             // --- 1.2: Source ---
             // The server's address: a URL-style keyboard, one line, a hint of what to type.
-            findPreference<EditTextPreference>(Settings.KEY_TCP_HOST)?.setOnBindEditTextListener { edit ->
-                edit.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-                edit.setSingleLine()
-                edit.hint = getString(R.string.setting_tcp_host_hint)
-            }
-            // The port: digits only, 1 .. 65535 (anything else is refused, the old value stays).
-            findPreference<EditTextPreference>(Settings.KEY_TCP_PORT)?.let { pref ->
-                pref.setOnBindEditTextListener { edit ->
-                    edit.inputType = InputType.TYPE_CLASS_NUMBER
+            // (2.1: the same for SpyServer's pair of fields.)
+            for (key in listOf(Settings.KEY_TCP_HOST, Settings.KEY_SPY_HOST))
+                findPreference<EditTextPreference>(key)?.setOnBindEditTextListener { edit ->
+                    edit.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                     edit.setSingleLine()
+                    edit.hint = getString(R.string.setting_tcp_host_hint)
                 }
-                pref.setOnPreferenceChangeListener { _, value ->
-                    (value as? String)?.trim()?.toIntOrNull()?.let { it in 1..65535 } == true
+            // The port: digits only, 1 .. 65535 (anything else is refused, the old value stays).
+            for (key in listOf(Settings.KEY_TCP_PORT, Settings.KEY_SPY_PORT))
+                findPreference<EditTextPreference>(key)?.let { pref ->
+                    pref.setOnBindEditTextListener { edit ->
+                        edit.inputType = InputType.TYPE_CLASS_NUMBER
+                        edit.setSingleLine()
+                    }
+                    pref.setOnPreferenceChangeListener { _, value ->
+                        (value as? String)?.trim()?.toIntOrNull()?.let { it in 1..65535 } == true
+                    }
                 }
+            // 2.1: show only the chosen network server's address fields (none for USB).
+            fun showServerFields(source: String?) {
+                findPreference<Preference>(Settings.KEY_TCP_HOST)?.isVisible = source != Settings.SOURCE_SPY
+                findPreference<Preference>(Settings.KEY_TCP_PORT)?.isVisible = source != Settings.SOURCE_SPY
+                findPreference<Preference>(Settings.KEY_SPY_HOST)?.isVisible = source == Settings.SOURCE_SPY
+                findPreference<Preference>(Settings.KEY_SPY_PORT)?.isVisible = source == Settings.SOURCE_SPY
+            }
+            findPreference<ListPreference>(Settings.KEY_SOURCE)?.let { pref ->
+                showServerFields(pref.value)
+                pref.setOnPreferenceChangeListener { _, value -> showServerFields(value as? String); true }
             }
 
             // --- 1.3 (build 34): Recording ---

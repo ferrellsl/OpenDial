@@ -228,7 +228,8 @@ class RadioService : MediaBrowserService() {
                 if (dev != null && !radioOn) {
                     if (!startRadio(dev)) stopEverything()
                 } else if (host != null && !radioOn && !tcpConnecting) {
-                    startRadioTcp(host, intent.getIntExtra(EXTRA_TCP_PORT, Settings.DEFAULT_TCP_PORT))   // 1.2
+                    startRadioTcp(host, intent.getIntExtra(EXTRA_TCP_PORT, Settings.DEFAULT_TCP_PORT),   // 1.2
+                                  intent.getBooleanExtra(EXTRA_SPY, false))                              // 2.1
                 }
             }
             ACTION_STOP -> stopEverything()
@@ -302,7 +303,9 @@ class RadioService : MediaBrowserService() {
      * message says why (and the main screen shows it under the station name) and the service ends.
      */
     private var tcpConnecting = false
-    private fun startRadioTcp(host: String, port: Int) {
+    private var tcpName = ""                  // 2.1: "rtl_tcp server" / "SpyServer", for the messages
+    private fun startRadioTcp(host: String, port: Int, spy: Boolean) {
+        tcpName = getString(if (spy) R.string.server_spy else R.string.server_tcp)
         tcpConnecting = true
         lastProblem = ""
         freqHz = loadFrequency(this)            // build 26: show the station from last time while connecting (not 101.1)
@@ -310,7 +313,7 @@ class RadioService : MediaBrowserService() {
         goForeground(getString(R.string.tcp_connecting, tcpWhere))
         val seq = retuneSeq.get()               // stopRadio() bumps it: "stopped while connecting"
         engine.execute {
-            val report = RadioEngine.openTcpNative(host, port)
+            val report = if (spy) RadioEngine.openSpyNative(host, port) else RadioEngine.openTcpNative(host, port)
             Log.i(TAG, report)
             val ok = RadioEngine.isDongleOpenNative()
             handler.post {
@@ -322,7 +325,7 @@ class RadioService : MediaBrowserService() {
                     // Build 33: on Android 17+ without the local network permission the connection
                     // just gets no answer - say the real reason instead (LocalNetwork.kt).
                     problem(if (!LocalNetwork.allowed(this)) getString(R.string.tcp_local_network_off)
-                            else report.removePrefix("rtl_tcp: ") + vpnHint())
+                            else report.removePrefix("rtl_tcp: ").removePrefix("SpyServer: ") + vpnHint())
                     stopEverything()
                 } else if (radioOn) {
                     // (can't happen: one source at a time) - close what we just opened
@@ -1555,6 +1558,7 @@ class RadioService : MediaBrowserService() {
             dongle == null && Settings.useTcp(this) && Settings.tcpHost(this).isNotEmpty() ->
                 intent.putExtra(EXTRA_TCP_HOST, Settings.tcpHost(this))
                     .putExtra(EXTRA_TCP_PORT, Settings.tcpPort(this))
+                    .putExtra(EXTRA_SPY, Settings.useSpy(this))
             else -> {
                 Log.i(TAG, "Car: no dongle we may use (permission is asked on the phone)")
                 return
@@ -1598,7 +1602,7 @@ class RadioService : MediaBrowserService() {
             if (tcpOpen && !retuning && signal().sourceLost) {
                 // (Build 33: the local network permission taken away while playing cuts the connection too.)
                 problem(if (!LocalNetwork.allowed(this@RadioService)) getString(R.string.tcp_local_network_off)
-                        else getString(R.string.tcp_lost, tcpWhere) + vpnHint())
+                        else getString(R.string.tcp_lost, tcpWhere, tcpName) + vpnHint())
                 stopEverything()
                 return
             }
@@ -1643,6 +1647,7 @@ class RadioService : MediaBrowserService() {
         const val EXTRA_DEVICE = "device"
         const val EXTRA_TCP_HOST = "tcp_host"        // 1.2: start on an rtl_tcp server instead of USB
         const val EXTRA_TCP_PORT = "tcp_port"
+        const val EXTRA_SPY = "spy"                  // 2.1: true = the server is a SpyServer, not rtl_tcp
 
         /** 1.2: why the radio stopped or couldn't start (rtl_tcp), for the main screen; "" = nothing. */
         @Volatile var lastProblem: String = ""

@@ -26,6 +26,8 @@ struct Settings {
     int mapTab = 0;                   // 0 traffic, 1 weather
     bool radarAutoPlay = true;        // the radar loop plays by itself
     int device = 0;                   // which RTL-SDR (index)
+    int source = 0;                   // 2.1: 0 = a USB RTL-SDR (device), 1 = SpyServer on the network
+    std::string spyAddr;              // 2.1: the SpyServer, "host" or "host:port" (default port 5555)
     int recWhat = 0;                  // ⏺ records: 0 audio, 1 IQ, 2 both
     int recIqLimitS = 60;             // IQ stops after this many seconds; 0 = no limit
     std::wstring recFolder;           // "" = Music\HiDef Radio

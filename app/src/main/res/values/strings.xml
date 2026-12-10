@@ -124,23 +124,28 @@
     <string name="setting_tcp_host">rtl_tcp server</string>
     <string name="setting_tcp_port">rtl_tcp port</string>
     <string name="setting_tcp_host_hint">e.g. 192.168.1.20 or raspberrypi.local</string>
-    <string name="setting_source_help">rtl_tcp: the dongle sits on a PC or Raspberry Pi running rtl_tcp, and the phone gets the samples over your Wi-Fi - the antenna can be anywhere, and the phone can charge while it plays. It needs a steady 24 Mbit/s, so use 5 GHz Wi-Fi or a wired server. This is the only thing the app uses the network for. On Android 17 and later, Android asks once for \"Nearby devices\" (local network access) the first time you start the radio this way. A dongle plugged into the phone always comes first.</string>
+    <!-- 2.1: SpyServer -->
+    <string name="setting_spy_host">SpyServer address</string>
+    <string name="setting_spy_port">SpyServer port</string>
+    <string name="server_tcp">rtl_tcp server</string>
+    <string name="server_spy">SpyServer</string>
+    <string name="setting_source_help">rtl_tcp: the dongle sits on a PC or Raspberry Pi running rtl_tcp, and the phone gets the samples over your Wi-Fi - the antenna can be anywhere, and the phone can charge while it plays. It needs a steady 24 Mbit/s, so use 5 GHz Wi-Fi or a wired server. This is the only thing the app uses the network for. On Android 17 and later, Android asks once for \"Nearby devices\" (local network access) the first time you start the radio this way. SpyServer (from Airspy, the server SDR# and SDR++ use) works the same way and also shares an Airspy HF+ or HF+ Discovery, Airspy R2 / Mini or RTL-SDR; it must allow control (allow_control = 1), and only its first client may tune. A dongle plugged into the phone always comes first.</string>
     <string name="tcp_connecting">Connecting to %1$s…</string>
     <!-- Build 35: a dongle plugged into the phone wins over rtl_tcp -->
-    <string name="usb_instead_of_tcp">USB dongle found - playing from it instead of the rtl_tcp server.</string>
-    <string name="usb_switched_from_tcp">USB dongle plugged in - switched to it from the rtl_tcp server.</string>
-    <string name="usb_switch_failed">The USB dongle couldn\'t be opened. Unplug it and plug it in again, or start the radio again for the rtl_tcp server.</string>
+    <string name="usb_instead_of_tcp">USB dongle found - playing from it instead of the network server.</string>
+    <string name="usb_switched_from_tcp">USB dongle plugged in - switched to it from the network server.</string>
+    <string name="usb_switch_failed">The USB dongle couldn\'t be opened. Unplug it and plug it in again, or start the radio again for the network server.</string>
     <string name="tcp_vpn_hint">A VPN is on - it may be sending this connection elsewhere. Turn it off, or allow LAN access in the VPN app.</string>   <!-- build 25 -->
-    <string name="tcp_lost">Lost the connection to the rtl_tcp server at %1$s</string>
-    <string name="hint_tcp_server">Source: rtl_tcp server at %1$s</string>
-    <string name="hint_tcp_no_host">⚠ Set the rtl_tcp server in Settings &gt; Source</string>
+    <string name="tcp_lost">Lost the connection to the %2$s at %1$s</string>
+    <string name="hint_tcp_server">Source: %2$s at %1$s</string>
+    <string name="hint_tcp_no_host">⚠ Set the server\'s address in Settings &gt; Source</string>
     <string name="hint_tcp_problem">⚠ %1$s</string>
     <!-- Build 33: Android 17+ local network permission (LocalNetwork.kt) -->
     <string name="local_network_title">Local network access</string>
-    <string name="local_network_why">Your rtl_tcp server (%1$s) is on your home network, and Android asks before an app may connect to devices there.\n\nOpenDial uses this for one thing only: the rtl_tcp server you set. Android lists it under \"Nearby devices\".</string>
+    <string name="local_network_why">Your server (%1$s) is on your home network, and Android asks before an app may connect to devices there.\n\nOpenDial uses this for one thing only: the rtl_tcp server or SpyServer you set. Android lists it under \"Nearby devices\".</string>
     <string name="local_network_continue">Continue</string>
     <string name="local_network_not_now">Not now</string>
-    <string name="tcp_local_network_off">Local network access is off, so the rtl_tcp server can\'t be reached. Allow it in Android\'s settings: Apps &gt; OpenDial &gt; Permissions &gt; Nearby devices.</string>
+    <string name="tcp_local_network_off">Local network access is off, so the network server can\'t be reached. Allow it in Android\'s settings: Apps &gt; OpenDial &gt; Permissions &gt; Nearby devices.</string>
     <string name="tcp_local_network_off_short">Local network access is off</string>
     <string name="open_app_settings">Settings</string>
     <string name="setting_am_deemph">AM de-emphasis (NRSC)</string>   <!-- build 21 -->
@@ -307,10 +312,12 @@
     <string-array name="source_names">
         <item>USB dongle on this phone</item>
         <item>rtl_tcp server on the network</item>
+        <item>SpyServer on the network (Airspy HF+, R2, RTL-SDR)</item>
     </string-array>
     <string-array name="source_keys" translatable="false">
         <item>usb</item>
         <item>tcp</item>
+        <item>spy</item>
     </string-array>
     <string-array name="fm_stereo_names">
         <item>Auto (mono when noisy)</item>

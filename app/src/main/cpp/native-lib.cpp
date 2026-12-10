@@ -21,6 +21,7 @@
 #include "iqsource.hpp"        // build 17: where the samples come from (the "source split")
 #include "iqsource_usb.hpp"    // build 17: ... the dongle on the USB port (the only file that calls librtlsdr)
 #include "iqsource_tcp.hpp"    // 1.2: ... or on another computer, over the network (rtl_tcp)
+#include "iqsource_spy.hpp"    // 2.1: ... or a receiver shared by SpyServer (Airspy HF+, R2, RTL-SDR)
 #include "fmdemod.hpp"     // M11: our analog FM demodulator
 #include "amdemod.hpp"     // 1.1 (build 18): our analog AM demodulator (synchronous detector, C-QUAM)
 #include "aligner.hpp"     // M11 (11c): measures the analog-vs-HD time offset and loudness
@@ -886,6 +887,24 @@ Java_io_github_derek20la_hidefradio_RadioEngine_openTcpNative(
     if (h != nullptr) env->ReleaseStringUTFChars(jhost, h);
     std::string report;
     std::unique_ptr<iq::Source> opened = iq::TcpSource::open(host, (int)port, &report);   // nullptr if it failed
+    std::lock_guard<std::mutex> lock(g_srcMutex);
+    g_src = std::move(opened);
+    return env->NewStringUTF(report.c_str());
+}
+
+// Kotlin (RadioEngine): external fun openSpyNative(host: String, port: Int): String
+// 2.1: like openTcpNative, but for a SpyServer (iq::SpySource, iqsource_spy.hpp): an Airspy HF+,
+// Airspy R2 / Mini or RTL-SDR shared over the network. Its samples are resampled to the radio's
+// 1,488,375 a second. Blocks for up to ~8 s; returns the report, or why it failed.
+extern "C" JNIEXPORT jstring JNICALL
+Java_io_github_derek20la_hidefradio_RadioEngine_openSpyNative(
+        JNIEnv* env, jobject /* this */, jstring jhost, jint port) {
+    if (g_src != nullptr) return env->NewStringUTF("source: already open");
+    const char *h = env->GetStringUTFChars(jhost, nullptr);
+    const std::string host = h != nullptr ? h : "";
+    if (h != nullptr) env->ReleaseStringUTFChars(jhost, h);
+    std::string report;
+    std::unique_ptr<iq::Source> opened = iq::SpySource::open(host, (int)port, &report);
     std::lock_guard<std::mutex> lock(g_srcMutex);
     g_src = std::move(opened);
     return env->NewStringUTF(report.c_str());

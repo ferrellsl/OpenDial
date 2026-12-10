@@ -5,6 +5,7 @@
 extern "C" jstring Java_io_github_derek20la_hidefradio_RadioEngine_stringFromJNI(JNIEnv* env, jobject);
 extern "C" jstring Java_io_github_derek20la_hidefradio_RadioEngine_openDongleNative(JNIEnv* env, jobject , jint fd);
 extern "C" jstring Java_io_github_derek20la_hidefradio_RadioEngine_openTcpNative(JNIEnv* env, jobject , jstring jhost, jint port);
+extern "C" jstring Java_io_github_derek20la_hidefradio_RadioEngine_openSpyNative(JNIEnv* env, jobject , jstring jhost, jint port);
 extern "C" void Java_io_github_derek20la_hidefradio_RadioEngine_closeDongleNative(JNIEnv* , jobject);
 extern "C" jstring Java_io_github_derek20la_hidefradio_RadioEngine_startStreamNative(JNIEnv* env, jobject , jint freqHz, jint gainTenthsDb, jint hintTenthsDb);
 extern "C" jint Java_io_github_derek20la_hidefradio_RadioEngine_startIqRecordNative(JNIEnv* , jobject , jint fd, jint maxSeconds);
