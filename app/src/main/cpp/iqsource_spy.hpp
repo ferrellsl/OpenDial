@@ -13,9 +13,12 @@
 //     768 kHz is plenty for an HD signal (FM: 400 kHz wide, AM: 30 kHz); the rest of the slice
 //     is then simply empty.
 //   - Its samples are 16-bit (we ask for INT16), the radio's are 8-bit. A slow digital level
-//     control (DigitalLevel) scales them so the strongest peaks sit at about half of the 8-bit
-//     range, like a well set gain on a dongle. That's why gainSteps() is empty for an Airspy:
-//     the radio then leaves the gain alone and this file keeps the level.
+//     control (DigitalLevel) scales them by their average level (2.1 test 2; see there), like a
+//     well set gain on a dongle. The receiver's own gain is still worth setting: an HF+ offers
+//     gain indexes 0 ... 8 (its 48 dB attenuator in 6 dB steps), shown as 0 ... 48 dB, so manual
+//     gain works on it (2.1 test 2; test 1 left it to the server, issue #2). Auto leaves the
+//     gain to the server: see autoGainIsReceivers(). An Airspy
+//     R2 / Mini's indexes are linearity steps, not dB: those are still left to the server.
 //
 // THE PROTOCOL (the parts we use; spyserver_protocol.h of SDR++, 2017 Youssef Touil)
 //   - Every message both ways starts with a little-endian header. Client -> server: command
@@ -122,29 +125,36 @@ private:
 // radio's signal readings steady.
 class DigitalLevel {
 public:
-    static constexpr float TARGET = 0.5f;                     // strongest peak: half the 8-bit range
+    // 2.1 test 2: the level follows the AVERAGE power (RMS), smoothly, and rare peaks clip.
+    // Test 1 followed the PEAK and cut the level at once near clipping: on an HF+ (whose slice
+    // holds the whole neighborhood), every impulse or strong neighbor keying up made the level
+    // jump and then creep back, and each jump cost the HD equalizer a few frames: MER dipping
+    // into the negatives every few seconds (issue #2). RMS at a quarter of the 8-bit range puts
+    // Gaussian-like IQ four sigma from clipping.
+    static constexpr float TARGET_RMS = 0.25f;
+    static constexpr float DOWN = 0.05f, UP = 0.01f;   // per message (~10 ms): ~0.2 s down, ~1 s up
 
     void toCu8(const std::vector<std::complex<float>> &in, std::vector<uint8_t> &out) {
-        float peak = 0;
-        for (const auto &c : in) peak = std::max(peak, std::max(std::fabs(c.real()), std::fabs(c.imag())));
-        if (peak > 1e-9f) {
-            const float want = TARGET / peak;
-            if (scale_ <= 0) scale_ = want;
-            else if (peak * scale_ > 0.98f) scale_ = want;    // clipping: correct at once
-            else scale_ *= std::pow(want / scale_, 0.1f);
+        double sum = 0;
+        for (const auto &c : in) sum += (double)c.real() * c.real() + (double)c.imag() * c.imag();
+        if (!in.empty() && sum > 0) {
+            const float power = (float)(sum / (2.0 * in.size()));       // per component
+            if (power_ <= 0) power_ = power;
+            else power_ += (power > power_ ? DOWN : UP) * (power - power_);
         }
-        const float s = (scale_ > 0 ? scale_ : 1.0f) * 127.5f;
+        const float scale = power_ > 0 ? TARGET_RMS / std::sqrt(power_) : 1.0f;
+        const float s = scale * 127.5f;
         out.resize(in.size() * 2);
         for (size_t i = 0; i < in.size(); ++i) {
             out[2 * i] = clip(127.5f + in[i].real() * s);
             out[2 * i + 1] = clip(127.5f + in[i].imag() * s);
         }
     }
-    void reset() { scale_ = 0; }
+    void reset() { power_ = 0; }
 
 private:
     static uint8_t clip(float v) { return (uint8_t)std::min(255.0f, std::max(0.0f, std::round(v))); }
-    float scale_ = 0;
+    float power_ = 0;
 };
 
 class SpySource final : public Source {
@@ -260,16 +270,24 @@ public:
     bool directSampling() override { return false; }
 
     // An RTL-SDR behind SpyServer has librtlsdr's step list (its gain setting is the index into
-    // it); an Airspy's gains are linearity / sensitivity indexes, not dB, so we leave them to the
-    // server and keep the level digitally (see the top).
+    // it); an HF+ has 6 dB steps (see the top); an Airspy R2 / Mini's gains are linearity
+    // indexes, not dB, so we leave those to the server and keep the level digitally.
     std::vector<int> gainSteps() override { return steps_; }
-    int setGainMode(bool) override { return 0; }
+    // Auto = the gain the server had when we connected. The radio's own search can't work here:
+    // DigitalLevel evens out the very level it measures, so every step would look the same.
+    bool autoGainIsReceivers() const override { return true; }
+    int setGainMode(bool manual) override {
+        if (manual || !gainChanged_) return 0;
+        gainChanged_ = false;
+        return set(SET_GAIN, startGain_);
+    }
     int setGain(int tenths) override {
         if (steps_.empty()) return 0;
         size_t best = 0;
         for (size_t i = 0; i < steps_.size(); ++i)
             if (std::abs(steps_[i] - tenths) < std::abs(steps_[best] - tenths)) best = i;
         gain_ = steps_[best];
+        gainChanged_ = true;
         return set(SET_GAIN, (uint32_t)best);
     }
     int gain() override { return gain_; }
@@ -391,6 +409,10 @@ private:
         }
         if (info_.type == DEV_RTLSDR && info_.maxGainIndex == 28)
             steps_ = TcpSource::knownSteps(5, 29);              // librtlsdr's R820T list
+        else if (info_.type == DEV_AIRSPY_HF && info_.maxGainIndex > 0 && info_.maxGainIndex <= 16)
+            for (uint32_t i = 0; i <= info_.maxGainIndex; ++i)
+                steps_.push_back((int)i * 60);                  // 6 dB a step, in tenths
+        startGain_ = sync_.gain;
         decimation_ = pickDecimation(info_, RADIO_RATE, &serverRate_);
         outRate_ = RADIO_RATE;
         resampler_.setup(serverRate_, outRate_);
@@ -543,6 +565,8 @@ private:
     std::atomic<bool> stop_{false}, lost_{false};
     std::atomic<uint32_t> freq_{0};
     std::atomic<int> gain_{0};
+    uint32_t startGain_ = 0;                   // the server's gain index when we connected
+    bool gainChanged_ = false;                 // we set another one (manual gain)
 };
 
 }  // namespace iq

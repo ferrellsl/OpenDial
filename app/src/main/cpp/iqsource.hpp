@@ -97,6 +97,9 @@ public:
     virtual int setGainMode(bool manual) = 0;           // false = the tuner's own AGC
     virtual int setGain(int tenths) = 0;                // the source picks the nearest step it has
     virtual int gain() = 0;                             // the gain set now
+    // true = "Auto" means the receiver's own gain, setGainMode(false): the radio must not search
+    // for one, because this source's sample level doesn't follow the gain (SpyServer, 2.1 test 2).
+    virtual bool autoGainIsReceivers() const { return false; }
 
     // ---- samples ----
     // A short burst of samples, read and returned at once (the auto-gain's measurements;

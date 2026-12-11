@@ -14,6 +14,10 @@ that rate first - so the client's resampler has to undo exactly this, and a test
   --device rtl     RTL-SDR at 2,400,000 S/s (down, by 2.4M -> 1.488M)
   --device airspy  Airspy Mini: 6,000,000 S/s; the client should take 1,500,000 (halved twice)
   --no-control     CLIENT_SYNC says "can't control" (another client is first)
+  --level X        the signal's peak as a share of full scale (default 0.49); a real receiver
+                   keeps headroom, so its wanted signal sits well below 16-bit full scale
+  --impulse S      every S seconds, a 30 us burst at full scale (impulse noise, a strong
+                   neighbor keying up): what made OpenDial's level jump and HD drop (2.1 test 1)
 Needs numpy and scipy. One client, then it exits.
 """
 import socket, struct, sys, threading, time
@@ -32,6 +36,8 @@ def opt(name, default):
 device = opt('--device', 'hf')
 control = not flag('--no-control')
 loop = flag('--loop')
+level = float(opt('--level', '0.49'))
+impulse = float(opt('--impulse', '0'))
 path = args[0]
 port = int(args[1]) if len(args) > 1 else 5555
 
@@ -71,7 +77,7 @@ def reader(c):
                 print(f'HELLO version {ver >> 24}.{(ver >> 16) & 255}.{ver & 65535} from "{body[4:].decode(errors="replace")}"', flush=True)
                 c.sendall(msg(0, struct.pack('<12I', dtype, 0x1234ABCD, max_rate, max_rate, stages, 1, max_gain,
                                              fmin, fmax, 16, min_dec, 0)))
-                c.sendall(msg(1, struct.pack('<9I', 1 if control else 0, 10, 100000000, 100000000, 100000000,
+                c.sendall(msg(1, struct.pack('<9I', 1 if control else 0, min(10, max_gain - 1), 100000000, 100000000, 100000000,
                                              fmin, fmax, fmin, fmax)))
             elif cmd == 2:
                 setting, value = struct.unpack('<2I', body[:8])
@@ -112,7 +118,14 @@ out = ready[state['dec']] if state['dec'] in ready else resampled(state['dec'])
 print(f'streaming {rate} S/s (decimation {state["dec"]})', flush=True)
 peak = max(np.abs(out.real).max(), np.abs(out.imag).max())
 s16 = np.empty(len(out) * 2, dtype=np.int16)
-s16[0::2] = np.round(out.real / peak * 16000); s16[1::2] = np.round(out.imag / peak * 16000)
+s16[0::2] = np.round(out.real / peak * 32767 * level); s16[1::2] = np.round(out.imag / peak * 32767 * level)
+if impulse > 0:
+    width = max(1, int(rate * 30e-6))
+    rng = np.random.default_rng(1)
+    for at in range(int(rate * impulse / 2), len(out) - width, int(rate * impulse)):
+        burst = rng.choice([-32767, 32767], size=2 * width).astype(np.int16)
+        s16[2 * at:2 * (at + width)] = burst
+    print(f'impulses: every {impulse} s, {width} samples at full scale; signal peak {level:.2f} of full scale', flush=True)
 CHUNK = rate // 100                                        # 10 ms a message
 start = time.time(); sent = 0
 try:

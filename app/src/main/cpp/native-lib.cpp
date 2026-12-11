@@ -1884,6 +1884,13 @@ Java_io_github_derek20la_hidefradio_RadioEngine_startStreamNative(
         g_gainAuto = false;
         g_gainRemembered = false;                         // M10c
         g_gainSearchMs = -1;
+    } else if (g_src->autoGainIsReceivers()) {            // 2.1 test 2: SpyServer
+        g_src->setGainMode(false);
+        gainText = "gain set by the server";
+        g_gainTenths = -1;                                // nothing to show, the watchdog stands down
+        g_gainAuto = true;
+        g_gainRemembered = false;
+        g_gainSearchMs = -1;
     } else {
         float peak = 0.0f;
         bool usedHint = false;

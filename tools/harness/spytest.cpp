@@ -20,6 +20,12 @@ int main(int argc, char **argv) {
     if (argc > 4) { chk(s == nullptr, "refused, as expected"); return fails; }
     chk(s != nullptr, "connected"); if (!s) return 1;
     s->setSampleRate(1488375); s->setFrequency(95500000); s->flush();
+    {   // 2.1 test 2: an HF+ offers its 0 ... 8 gain indexes as 0 ... 48 dB (issue #2)
+        auto steps = s->gainSteps();
+        printf("   gain steps: %zu (%d ... %d tenths of a dB)\n", steps.size(), steps.empty() ? 0 : steps.front(), steps.empty() ? 0 : steps.back());
+        if (steps.size() == 9) { s->setGain(240); chk(s->gain() == 240, "HF+ gain set to 24 dB (index 4)"); }
+        chk(s->autoGainIsReceivers() && s->setGainMode(false) == 0, "auto: back to the server's gain");
+    }
     std::vector<uint8_t> b(32768); int got = 0;
     chk(s->readBurst(b.data(), (int)b.size(), &got) && got == (int)b.size(), "readBurst got a full burst");
     out = fopen(argv[3], "wb");
