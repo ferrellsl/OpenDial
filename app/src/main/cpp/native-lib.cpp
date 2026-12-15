@@ -1723,6 +1723,10 @@ static void onSamples(unsigned char *buf, uint32_t len, void * /* ctx */) {
         g_level = sqrtf((float)(sumSquares / len));
         // Same measurement nrsc5's auto-gain uses: 0 dBFS = using the full 0..255 range.
         float peak = 20.0f * log10f((maxS - minS + 1) / 256.0f);
+        // 2.1 test 3: SpyServer rescales its samples to a steady level, so their peaks here say
+        // nothing about overload; it measures the server's own samples instead (issue #2).
+        const float srcPeak = g_src ? g_src->takePeakDbfs() : NAN;
+        if (!std::isnan(srcPeak)) peak = srcPeak;
         g_peakDbfs = peak;
         // M10c: remember the loudest block for the gain watchdog. (Only this
         // thread raises it; the watchdog resets it - if both happen at the same

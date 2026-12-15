@@ -41,6 +41,7 @@
 #include "iqsource.hpp"
 #include "iqsource_tcp.hpp"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <complex>
 #include <cstdio>
@@ -523,6 +524,7 @@ private:
             } else {
                 continue;                                       // FFT, audio, pong ...: not ours
             }
+            notePeak(in, undo);
             std::lock_guard<std::mutex> lock(mutex_);
             out.clear();
             resampler_.process(in.data(), in.size(), out);
@@ -547,6 +549,21 @@ private:
         cv_.notify_all();
     }
 
+    // 2.1 test 3: the overload meter's peak. `in` has the server's digital gain undone, so
+    // dividing by `undo` gives the samples as sent, where 1.0 is full scale: the INT16 stream
+    // clips there, and SpyServer gives a receiver's ADC full scale as 1.0 (FLOAT may go over).
+    void notePeak(const std::vector<std::complex<float>> &in, float undo) {
+        float m = 0;
+        for (const auto &c : in) m = std::max(m, std::max(std::fabs(c.real()), std::fabs(c.imag())));
+        m /= undo;
+        float was = peak_.load();
+        while (m > was && !peak_.compare_exchange_weak(was, m)) {}
+    }
+    float takePeakDbfs() override {
+        const float m = peak_.exchange(0.0f);
+        return m > 0 ? 20.0f * std::log10(m) : -99.0f;
+    }
+
     const int fd_;
     const std::string where_;
     DeviceInfo info_{};
@@ -556,6 +573,7 @@ private:
     uint32_t outRate_ = RADIO_RATE;            // under mutex_ once streaming
     Resampler resampler_;                      // under mutex_
     DigitalLevel level_;                       // reader thread only
+    std::atomic<float> peak_{0.0f};            // reader thread raises it, takePeakDbfs() resets it
     std::thread reader_;
     std::mutex mutex_, sendMutex_;
     std::condition_variable cv_;
