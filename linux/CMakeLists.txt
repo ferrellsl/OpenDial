@@ -74,6 +74,13 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 add_subdirectory(${EXT}/fftw fftw EXCLUDE_FROM_ALL)
 target_include_directories(fftw3f PUBLIC $<BUILD_INTERFACE:${EXT}/fftw/api>)
 set_target_properties(fftw3f PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# FFTW's NEON codelets on arm64: its CMake doesn't know NEON, so they are added by hand, as in the
+# Android app's CMakeLists (see the note there).
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+    file(GLOB FFTW_NEON ${EXT}/fftw/dft/simd/neon/*.c ${EXT}/fftw/rdft/simd/neon/*.c)
+    target_sources(fftw3f PRIVATE ${FFTW_NEON})
+    target_compile_definitions(fftw3f PRIVATE HAVE_NEON=1)
+endif()
 
 # FAAD2 with nrsc5's HDC patch
 set(FAAD_BUILD_CLI OFF CACHE BOOL "" FORCE)
