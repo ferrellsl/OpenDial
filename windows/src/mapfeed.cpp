@@ -23,7 +23,11 @@ const int MAX_FRAME = 2000;                      // and at most this, or as shar
 const int JPEG_QUALITY = 90;
 const long long MAX_FRAME_AGE_MS = 3 * 3600000LL;   // older radar is history, not weather
 
+#ifdef __linux__   // "radar" can hold frames without a map under them, from 2.1 test 4 on Debian
+std::wstring radarDir() { return localDir() + L"\\radar2"; }
+#else
 std::wstring radarDir() { return localDir() + L"\\radar"; }
+#endif
 std::wstring baseMapPath() { return dataDir() + L"\\usa_basemap.jpg"; }
 
 int javaHash(const std::string &data) {          // Arrays.hashCode(byte[]), as on Android
@@ -344,7 +348,7 @@ struct MapFeed::Impl {
         if (hash == lastOverlay) { renewNewest(hash, made); return; }
         Image overlay;
         if (!img::decode(data, overlay)) return;
-        lastOverlay = hash;
+        lastOverlay = baseMap ? hash : 0;   // no map: draw it again when the picture comes again
         Image picture = baseMap ? compose(*baseMap, overlay) : overlay;
         auto jpeg = std::make_shared<std::string>();
         if (!img::encodeJpeg(picture, JPEG_QUALITY, *jpeg)) return;
@@ -358,7 +362,7 @@ struct MapFeed::Impl {
         std::stable_sort(fs.begin(), fs.end(), [](const Frame &a, const Frame &b) { return a.timeMs < b.timeMs; });
         if (fs.size() > (size_t)MAX_FRAMES) fs.erase(fs.begin(), fs.end() - MAX_FRAMES);
         setFrames(std::move(fs));
-        saveFrame(frame, hash);
+        if (baseMap) saveFrame(frame, hash);   // and never keep one without its map
         generation++;
         MLOG("Radar frame %dx%d", picture.w, picture.h);
     }
