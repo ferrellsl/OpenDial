@@ -35,7 +35,9 @@ if(OPENDIAL_FFMPEG_PREFIX)
     find_path(JPEG_INC jpeglib.h REQUIRED)
     add_library(jpeg_dep INTERFACE)
     target_include_directories(jpeg_dep INTERFACE ${JPEG_INC})
-    target_link_libraries(jpeg_dep INTERFACE ${JPEG_STATIC})
+    # Keep these JPEG functions out of the symbol table: otherwise gdk-pixbuf uses them instead of its
+    # own libjpeg, and on Debian (Raspberry Pi OS too), whose libjpeg has another ABI, every JPEG fails.
+    target_link_libraries(jpeg_dep INTERFACE ${JPEG_STATIC} -Wl,--exclude-libs,libjpeg.a)
 else()
     pkg_check_modules(AVSYS REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil)
     add_library(av INTERFACE)

@@ -15,7 +15,7 @@ librtlsdr), compiled unchanged, under the Windows window's own layout and painti
 
 ## Packages
 
-    linux/package.sh 2.1-test4  # -> dist/opendial_2.1-test4_amd64.deb and dist/opendial-2.1-test4-linux-x86_64.tar.gz
+    linux/package.sh 2.1-test5  # -> dist/opendial_2.1-test5_amd64.deb and dist/opendial-2.1-test5-linux-x86_64.tar.gz
 
 Run it on Ubuntu 22.04 (the oldest glibc the packages support). It builds a small static FFmpeg
 (AAC encoder and MP4 muxer only) and links it and libjpeg-turbo in, so the packages depend only on
