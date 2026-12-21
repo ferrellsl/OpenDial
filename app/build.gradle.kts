@@ -36,7 +36,7 @@ android {
         // and must go up with every upload to Google Play. versionName is what people see.
         // Settings > About shows both: "Version 1.0-beta1 (build 1)".
         versionCode = 47
-        versionName = "2.1-test4"
+        versionName = "2.1-test7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
