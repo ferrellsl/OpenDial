@@ -41,6 +41,10 @@ object Settings {
     const val KEY_SPY_HOST = "spy_host"           // 2.1: the SpyServer's name or address
     const val KEY_SPY_PORT = "spy_port"           // 2.1: its port, as text ("5555")
     const val DEFAULT_SPY_PORT = 5555             // SpyServer's own default
+    // Cover art online (CoverArt.kt): off by default; the cache's size (MB) and age (days) limits, as text.
+    const val KEY_COVER_ART = "cover_art_online"
+    const val KEY_COVER_ART_MB = "cover_art_cache_mb"
+    const val KEY_COVER_ART_DAYS = "cover_art_max_days"
     const val KEY_AM_DEEMPH = "am_deemph"         // build 21: NRSC-1 de-emphasis on analog AM (a switch, on by default)
 
     // 1.3 (build 34): recording (Recorder.kt).
@@ -121,6 +125,17 @@ object Settings {
     fun writeDefaults(context: Context) {
         PreferenceManager.setDefaultValues(context, R.xml.settings, true)
     }
+
+    /** Look up missing cover art online? (off by default) */
+    fun coverArtOnline(context: Context): Boolean = prefs(context).getBoolean(KEY_COVER_ART, false)
+
+    /** The cover art cache's size limit in MB (default 50). */
+    fun coverArtCacheMb(context: Context): Long =
+        prefs(context).getString(KEY_COVER_ART_MB, null)?.toLongOrNull()?.coerceIn(5, 2000) ?: 50
+
+    /** Cover art older than this many days is looked up again (default 30). */
+    fun coverArtMaxDays(context: Context): Long =
+        prefs(context).getString(KEY_COVER_ART_DAYS, null)?.toLongOrNull()?.coerceIn(1, 3650) ?: 30
 
     /** Manual gain in tenths of a dB, or -1 = automatic (the default). */
     fun gainTenths(context: Context): Int =

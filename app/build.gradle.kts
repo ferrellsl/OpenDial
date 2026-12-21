@@ -36,7 +36,7 @@ android {
         // and must go up with every upload to Google Play. versionName is what people see.
         // Settings > About shows both: "Version 1.0-beta1 (build 1)".
         versionCode = 47
-        versionName = "2.0"
+        versionName = "2.1-test4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -94,6 +94,11 @@ android {
     }
 }
 
+// Cover art: the live lookup test (CoverArtLiveTest) only runs with -PcoverArtLive.
+tasks.withType<Test>().configureEach {
+    if (project.hasProperty("coverArtLive")) systemProperty("coverart.live", "true")
+}
+
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
@@ -101,6 +106,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.preference.ktx)   // 9e step 2: the settings screen
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")    // the real org.json for CoverArtLookup in unit tests
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

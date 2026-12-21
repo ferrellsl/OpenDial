@@ -216,6 +216,40 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
+    <!-- Cover art online (CoverArt.kt): for stations that send only their logo or ads instead of
+         the song's cover. Off by default; SettingsActivity fills in the cache's size and the
+         "Clear" tap. -->
+    <PreferenceCategory app:title="@string/settings_cover_art">
+
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:key="cover_art_online"
+            app:title="@string/setting_cover_art"
+            app:summary="@string/setting_cover_art_summary" />
+
+        <ListPreference
+            app:defaultValue="50"
+            app:dependency="cover_art_online"
+            app:entries="@array/cover_art_mb_names"
+            app:entryValues="@array/cover_art_mb_keys"
+            app:key="cover_art_cache_mb"
+            app:title="@string/setting_cover_art_mb"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:defaultValue="30"
+            app:dependency="cover_art_online"
+            app:entries="@array/cover_art_days_names"
+            app:entryValues="@array/cover_art_days_keys"
+            app:key="cover_art_max_days"
+            app:title="@string/setting_cover_art_days"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            app:key="cover_art_clear"
+            app:title="@string/setting_cover_art_clear" />
+    </PreferenceCategory>
+
     <!-- 13a step 2: what the app has saved by itself (station logos, the gain
          that worked per station). SettingsActivity fills in the numbers and
          shows the "what to clear" dialog. Presets and names are never touched. -->

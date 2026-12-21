@@ -761,9 +761,29 @@ class RadioService : MediaBrowserService() {
     /** [program]'s logo (PNG/JPEG bytes), or null if none has arrived yet. */
     fun logo(program: Int): ByteArray? = if (silentNow) null else RadioEngine.getLogoNative(program)
 
-    /** The album art for [program]'s current song, or null. */
-    fun art(program: Int): ByteArray? = if (silentNow) null else
-        RadioEngine.getArtNative(program)?.takeUnless { ArtBlock.isBlocked(this, it) }
+    /**
+     * The album art for [program]'s current song, or null. The station's own art always wins;
+     * a blocked picture (ArtBlock) or the logo sent again as "art" doesn't count, and then -
+     * if the setting is on - the cover found online for the song (CoverArt; never waits).
+     */
+    fun art(program: Int): ByteArray? {
+        if (silentNow) return null
+        val sent = RadioEngine.getArtNative(program)
+            ?.takeUnless { ArtBlock.isBlocked(this, it) || it.contentEquals(RadioEngine.getLogoNative(program)) }
+        if (sent != null || !Settings.coverArtOnline(this)) return sent
+        val song = programs().firstOrNull { it.number == program } ?: return null
+        return CoverArt.picture(this, song.artist, song.title)?.takeUnless { ArtBlock.isBlocked(this, it) }
+    }
+
+    /**
+     * What the online cover depends on, for the "redraw the picture?" keys: the song and
+     * CoverArt.version ("" while the setting is off).
+     */
+    fun coverArtKey(program: Int): String {
+        if (!Settings.coverArtOnline(this)) return ""
+        val song = programs().firstOrNull { it.number == program } ?: return "on"
+        return "${song.artist}|${song.title}|${CoverArt.version}"
+    }
 
     // The pictureGen() we last saved logos for (-1 = never).
     private var savedPictureGen = -1
@@ -1407,7 +1427,8 @@ class RadioService : MediaBrowserService() {
             artist.isNotEmpty() -> artist to station
             else -> station to name.ifEmpty { if (s.slogan != callSign) s.slogan else "" }
         }
-        return NowPlaying(line1, line2, album, "live/${pictureGen()}/$freqHz/$number/${LogoCache.version}/$savedLogoFits")
+        return NowPlaying(line1, line2, album,
+            "live/${pictureGen()}/$freqHz/$number/${LogoCache.version}/$savedLogoFits/${ArtBlock.version}/${coverArtKey(number)}")
     }
 
     /**
