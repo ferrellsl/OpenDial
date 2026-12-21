@@ -22,7 +22,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0 fontconfig)
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse-simple libpulse)
 pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)   # cover art online (src/http_curl.cpp)
-set(OPENDIAL_VERSION "2.0" CACHE STRING "The version the app and its packages show")
+set(OPENDIAL_VERSION "2.1" CACHE STRING "The version the app and its packages show")
 # Portable build (the .deb and the tarball): FFmpeg (a minimal static build: the AAC encoder and the
 # MP4 muxer, see package.sh) and libjpeg-turbo are linked in, so the program runs on any distribution
 # with GTK 3 - their shared-library versions differ between Ubuntu releases and Debian.

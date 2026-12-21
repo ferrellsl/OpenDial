@@ -1,8 +1,8 @@
 # OpenDial
 
-**Hybrid Digital Radio for RTL-SDR.** Hybrid digital FM/AM with traffic and weather maps, no internet needed. For Android and Windows.
+**Hybrid Digital Radio for RTL-SDR.** Hybrid digital FM/AM with traffic and weather maps, no internet needed. For Android, Windows and Linux (including the Raspberry Pi).
 
-> **Formerly HiDef Radio Maps.** OpenDial began as a fork of [HiDef Radio by derek20la](https://github.com/derek20la/HiDefRadio) and is now its own project, with traffic and weather maps, ad image blocking, Android Auto, big album art and a Windows version. It installs over HiDef Radio Maps and keeps your favorites and settings. Download it for Android or Windows from the [Releases](https://github.com/ferrellsl/OpenDial/releases) page.
+> **Formerly HiDef Radio Maps.** OpenDial began as a fork of [HiDef Radio by derek20la](https://github.com/derek20la/HiDefRadio) and is now its own project, with traffic and weather maps, ad image blocking, Android Auto, big album art and a Windows version. It installs over HiDef Radio Maps and keeps your favorites and settings. Download it for Android, Windows or Linux from the [Releases](https://github.com/ferrellsl/OpenDial/releases) page.
 >
 > **Actively maintained.** Report problems under [Issues](https://github.com/ferrellsl/OpenDial/issues), and ask questions or share what you receive in [Discussions](https://github.com/ferrellsl/OpenDial/discussions).
 
@@ -13,6 +13,8 @@
 Stations with the Total Traffic Network or HERE data services send these maps. Each one shows the date and time the station made it, right on the picture. The radar plays through about 90 minutes of frames, which are kept for 3 hours across restarts. Maps appear under the signal line while the signal details are closed; on a tablet, tap the **Signal details** heading to close them. **Double-tap a map to fill the screen**, with bigger buttons and the screen kept on, which suits a tablet used as a car radio; double-tap again to come back. Map data © OpenStreetMap contributors.
 
 **Ad image blocking:** stations often send ads as the album art. Hold a finger on the picture and tap **Block**, and it won't be shown again, even when the station re-sends it. **Settings → Clear blocked pictures** clears the list. This blocks pictures only; the audio isn't changed.
+
+**Cover art for stations that send only a logo (optional, off by default):** iHeart stations send real song art, but many other (non-iHeart) HD stations send only their station logo, or ads, where the song's cover should be. For those stations OpenDial can look up the song's cover online by its artist and title (the iTunes Search API, then MusicBrainz and the Cover Art Archive). **This feature is off by default**: turn it on in **Settings > "Look up missing cover art online"**. The station's own song art always wins, only the artist and title are sent, and covers are kept on the device with a size limit (50 MB unless you choose otherwise) and an age limit (30 days); "Clear cover art cache" empties it. A wrong cover can be blocked like an ad picture. See [PRIVACY.md](PRIVACY.md). Since 2.1.
 
 **32-bit build:** the Releases page also has a `-32bit` APK, for older devices such as 32-bit car head units and old tablets.
 
@@ -32,6 +34,10 @@ Then connect to the car and pick OpenDial from the Android Auto launcher.
 
 **Windows version:** OpenDial also runs on Windows 10 and 11 with the same RTL-SDR dongle: HD Radio and analog FM/AM, album art and logos, the traffic and weather maps with their time stamps, ad image blocking, recording (audio and IQ), favorites and the signal details. Get the installer or the zip from the [Releases](https://github.com/ferrellsl/OpenDial/releases) page. The dongle needs the WinUSB driver, which [Zadig](https://zadig.akeo.ie) installs. It uses the Android app's own radio engine, built for Windows; see [windows/README.md](windows/README.md). There is also a 32-bit Windows build (the `-x86` zip and installer), for older 32-bit tablets and PCs running Windows 10.
 
+**Linux version** (since 2.1): the same radio as the Windows app on Linux with GTK 3, for PCs and for the Raspberry Pi 4/5 (64-bit), as a `.deb` for Ubuntu 22.04+, Debian 12+ and Raspberry Pi OS, or a tarball for other distributions; see [linux/README.md](linux/README.md).
+
+**SpyServer** (since 2.1): besides a dongle on USB or an rtl_tcp server, Android, Windows and Linux can play from a SpyServer on the network (an Airspy HF+, R2 or Mini, or an RTL-SDR). Android: Settings > Source > Radio source > "SpyServer on the network"; Windows and Linux: Settings > Receiver > "SpyServer on the network". On the server set `allow_control = 1` in spyserver.config.
+
 **Big album art:** double-tap the album art (double-click on Windows) and it takes over the screen's left column. The station, HD program, song and artist move into one line above the picture, which scrolls slowly when it's too long to fit, and the favorites and the lines under the picture hide to give it their room. On Android the signal line moves to the bottom of the screen, under the picture. Double-tap the picture or the scrolling line to go back. The app remembers which view you picked, which suits a tablet used as a car radio. Holding a finger on the picture still blocks it. Since Android 1.3.1-maps8 and Windows 1.0.5; the picture below is the Windows version.
 
 ![OpenDial for Windows in big album art mode: the song scrolls above the station's picture, with the weather radar beside it](docs/images/windows-big-art.png)
@@ -42,7 +48,7 @@ An Android radio for the **RTL-SDR dongle**. Plug the dongle into the phone with
 
 No root, no computer, no internet connection needed (a dongle on another computer over your Wi-Fi works too, since 1.2). Everything you hear and see comes from the antenna: audio, station names, song titles, station logos and album art.
 
-> **Status: 2.0**, for Android and Windows, on the [Releases](https://github.com/ferrellsl/OpenDial/releases) page. HiDef Radio was first developed by derek20la on a Moto G Stylus 2024 (Android 15) with an RTL-SDR Blog V4 in Los Angeles. OpenDial is tested on a Galaxy Tab S7+, a Lenovo Legion Y700, an OPPO Find N5 and Windows 11.
+> **Status: 2.1**, for Android, Windows and Linux, on the [Releases](https://github.com/ferrellsl/OpenDial/releases) page. HiDef Radio was first developed by derek20la on a Moto G Stylus 2024 (Android 15) with an RTL-SDR Blog V4 in Los Angeles. OpenDial is tested on a Galaxy Tab S7+, a Lenovo Legion Y700, an OPPO Find N5 and Windows 11.
 
 <p>
   <img src="store/screenshots/1_hd_station_and_favorites.png" width="250" alt="An HD station with its logo, song title and the favorites strip">
@@ -120,7 +126,7 @@ Over rtl_tcp the phone no longer powers the dongle: about 194 mA with the screen
 
 ### Private by design
 
-Nothing is collected: no ads, no account, no tracking. Recordings (1.3) go only into the folder you pick, and the app can reach no other files. Since 1.2 the app has the internet permission (and on Android 17 and later asks for local network access, "Nearby devices"), for one thing only: connecting to the rtl_tcp server you type in. With the USB dongle it opens no network connection at all. See the [privacy policy](https://github.com/derek20la/hidefradio-privacy).
+Nothing is collected: no ads, no account, no tracking. Recordings (1.3) go only into the folder you pick, and the app can reach no other files. Since 1.2 the app has the internet permission (and on Android 17 and later asks for local network access, "Nearby devices"), for connecting to the rtl_tcp or SpyServer server you type in, and (since 2.1) for the optional cover art lookup, which is off by default and sends only a song's artist and title (see [PRIVACY.md](PRIVACY.md)). With the USB dongle and cover art off, it opens no network connection at all. See the [privacy policy](https://github.com/derek20la/hidefradio-privacy).
 
 ## What you need
 
