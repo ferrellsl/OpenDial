@@ -254,6 +254,8 @@ void activate(GtkApplication *gapp, gpointer) {
     g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", TRUE, nullptr);
     loadVfdFont();
     app.cfg.load();
+    coverart::setAppVersion(HIDEF_VERSION);
+    coverart::configure(app.cfg.coverArt, app.cfg.coverArtMb, app.cfg.coverArtDays);
     app.program = app.cfg.program;
     app.radarPlaying = false;
 

@@ -4,7 +4,7 @@
 #   linux/package.sh [version]          (on Ubuntu 22.04 - the oldest glibc the packages support)
 #
 # Needs: build-essential cmake pkg-config nasm libgtk-3-dev libpulse-dev libfontconfig-dev
-#        libjpeg-turbo8-dev dpkg-dev, and curl (to fetch FFmpeg's source once).
+#        libjpeg-turbo8-dev libcurl4-openssl-dev dpkg-dev, and curl (to fetch FFmpeg's source once).
 # FFmpeg is built here as a small static library (AAC encoder + MP4 muxer only) and linked in, as is
 # libjpeg-turbo, so the packages need nothing beyond GTK 3, PulseAudio (or PipeWire) and fontconfig.
 set -e

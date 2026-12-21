@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "coverart.hpp"
 #include "engine.hpp"
 #include "imaging.hpp"
 #include "radio.hpp"

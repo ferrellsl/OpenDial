@@ -8,10 +8,14 @@ librtlsdr), compiled unchanged, under the Windows window's own layout and painti
 ## Build
 
     sudo apt install build-essential cmake pkg-config libgtk-3-dev libpulse-dev libfontconfig-dev \
-        libjpeg-turbo8-dev libavcodec-dev libavformat-dev libavutil-dev fonts-noto-core fonts-noto-color-emoji
+        libjpeg-turbo8-dev libcurl4-openssl-dev libavcodec-dev libavformat-dev libavutil-dev fonts-noto-core fonts-noto-color-emoji
     cmake -S linux -B build-linux -DCMAKE_BUILD_TYPE=Release
     cmake --build build-linux -j
     build-linux/opendial
+
+Cover art online (Settings, off by default) uses libcurl; its unit tests are shared with Windows:
+`cmake --build build-linux --target coverart_tests && build-linux/coverart_tests` (`--live` also
+looks up real songs on iTunes and MusicBrainz). The cache is `~/.local/share/opendial/cover_art`.
 
 ## Packages
 

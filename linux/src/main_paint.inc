@@ -138,6 +138,7 @@ const int IQ_LIMITS[] = {30, 60, 120, 300, 900, 0};   // as on Android; 0 = no l
 struct SettingsUi {
     GtkWidget *device, *spyLabel, *spyAddr, *gain, *hdMode, *mismatch, *stereo, *amBw, *amDeemph;
     GtkWidget *blocked, *logos, *recWhat, *recLimit, *recFolder;
+    GtkWidget *coverArt, *coverMb, *coverDays, *coverUsage;
     std::wstring folder;
     int spyIndex = 1;
 };
@@ -155,7 +156,13 @@ void settingsCounts(SettingsUi &ui) {
     gtk_label_set_text(GTK_LABEL(ui.blocked), fmt("Blocked pictures: %d (right-click a picture to block it)", artblock::count()).c_str());
     int logos = (int)listFiles(localDir() + L"\\logos").size();
     gtk_label_set_text(GTK_LABEL(ui.logos), fmt("Saved station logos: %d", logos).c_str());
+    std::pair<long long, int> cover = coverart::usage();
+    gtk_label_set_text(GTK_LABEL(ui.coverUsage), fmt("Cover art cache: %.1f MB, %d pictures", cover.first / 1048576.0, cover.second).c_str());
 }
+
+// Cover art online: the cache limits offered in Settings (as on Windows).
+static const int COVER_MB[] = {20, 50, 100, 250, 500};
+static const int COVER_DAYS[] = {7, 30, 90, 365};
 void spyRowShown(SettingsUi &ui) {
     bool on = comboGet(ui.device) == ui.spyIndex;
     gtk_widget_set_sensitive(ui.spyAddr, on);
@@ -261,6 +268,29 @@ void settingsDialog() {
     gtk_grid_attach(GTK_GRID(grid), ui.logos, 0, row, 2, 1);
     GtkWidget *clearLogos = gtk_button_new_with_label("Clear saved logos");
     gtk_grid_attach(GTK_GRID(grid), clearLogos, 2, row++, 1, 1);
+    ui.coverArt = gtk_check_button_new_with_label("Look up missing cover art online (iTunes, then MusicBrainz)");
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui.coverArt), app.cfg.coverArt);
+    gtk_widget_set_margin_start(ui.coverArt, 12);
+    gtk_grid_attach(GTK_GRID(grid), ui.coverArt, 0, row++, 3, 1);
+    std::vector<std::string> mbs, days;
+    int msel = 1, dsel = 1;
+    for (int i = 0; i < 5; i++) { mbs.push_back(fmt("%d MB", COVER_MB[i])); if (COVER_MB[i] == app.cfg.coverArtMb) msel = i; }
+    for (int i = 0; i < 4; i++) {
+        days.push_back(COVER_DAYS[i] == 365 ? std::string("1 year") : fmt("%d days", COVER_DAYS[i]));
+        if (COVER_DAYS[i] == app.cfg.coverArtDays) dsel = i;
+    }
+    rowLabel(grid, row, "Cover art cache:");
+    ui.coverMb = combo(mbs, msel);
+    gtk_grid_attach(GTK_GRID(grid), ui.coverMb, 1, row++, 2, 1);
+    rowLabel(grid, row, "Keep cover art for:");
+    ui.coverDays = combo(days, dsel);
+    gtk_grid_attach(GTK_GRID(grid), ui.coverDays, 1, row++, 2, 1);
+    ui.coverUsage = gtk_label_new("");
+    gtk_label_set_xalign(GTK_LABEL(ui.coverUsage), 0);
+    gtk_widget_set_margin_start(ui.coverUsage, 12);
+    gtk_grid_attach(GTK_GRID(grid), ui.coverUsage, 0, row, 2, 1);
+    GtkWidget *clearCover = gtk_button_new_with_label("Clear cover art cache");
+    gtk_grid_attach(GTK_GRID(grid), clearCover, 2, row++, 1, 1);
     settingsCounts(ui);
 
     section(grid, row, "Recording");
@@ -313,6 +343,12 @@ void settingsDialog() {
             settingsCounts(*(SettingsUi *)p);
         }
     }), &ui);
+    g_signal_connect(clearCover, "clicked", G_CALLBACK(+[](GtkButton *, gpointer p) {
+        if (ask("Clear cover art cache", "Delete the cover art found online? It is looked up again when the songs play.")) {
+            coverart::clear();
+            settingsCounts(*(SettingsUi *)p);
+        }
+    }), &ui);
     g_signal_connect(browse, "clicked", G_CALLBACK(+[](GtkButton *, gpointer p) {
         SettingsUi &u = *(SettingsUi *)p;
         GtkWidget *fc = gtk_file_chooser_dialog_new("Where should recordings go?", GTK_WINDOW(app.window),
@@ -349,7 +385,12 @@ void settingsDialog() {
         app.cfg.recWhat = std::max(comboGet(ui.recWhat), 0);
         app.cfg.recIqLimitS = IQ_LIMITS[std::min(std::max(comboGet(ui.recLimit), 0), 5)];
         app.cfg.recFolder = ui.folder;
+        app.cfg.coverArt = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(ui.coverArt));
+        app.cfg.coverArtMb = COVER_MB[std::min(std::max(comboGet(ui.coverMb), 0), 4)];
+        app.cfg.coverArtDays = COVER_DAYS[std::min(std::max(comboGet(ui.coverDays), 0), 3)];
         app.cfg.save();
+        coverart::configure(app.cfg.coverArt, app.cfg.coverArtMb, app.cfg.coverArtDays);
+        if (old.coverArtMb != app.cfg.coverArtMb || old.coverArtDays != app.cfg.coverArtDays) coverart::trimSoon();
         if (running()) {
             if (old.device != app.cfg.device || old.source != app.cfg.source ||
                 (app.cfg.source == 1 && old.spyAddr != app.cfg.spyAddr)) {

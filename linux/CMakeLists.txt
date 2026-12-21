@@ -21,6 +21,7 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2")
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0 fontconfig)
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse-simple libpulse)
+pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)   # cover art online (src/http_curl.cpp)
 set(OPENDIAL_VERSION "2.0" CACHE STRING "The version the app and its packages show")
 # Portable build (the .deb and the tarball): FFmpeg (a minimal static build: the AAC encoder and the
 # MP4 muxer, see package.sh) and libjpeg-turbo are linked in, so the program runs on any distribution
@@ -117,17 +118,23 @@ target_link_libraries(engine PUBLIC nrsc5 rtlsdr fftw3f faad_hdc pthread)
 add_library(core STATIC
     ${WIN_SRC}/engine.cpp ${WIN_SRC}/signal.cpp ${WIN_SRC}/stations.cpp ${WIN_SRC}/store.cpp
     ${WIN_SRC}/mapfeed.cpp ${WIN_SRC}/radio.cpp
+    ${WIN_SRC}/coverart.cpp src/http_curl.cpp
     src/util.cpp src/audio.cpp src/imaging.cpp src/recorder.cpp compat/winshim.cpp)
 set_target_properties(core PROPERTIES CXX_STANDARD 17)
 target_compile_definitions(core PUBLIC _USE_MATH_DEFINES)
 # compat (windows.h stand-in) before the system; windows/src for the shared headers
 target_include_directories(core PUBLIC ${CMAKE_SOURCE_DIR}/compat ${WIN_SRC} ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(core PUBLIC engine PkgConfig::GTK PkgConfig::PULSE av jpeg_dep)
+target_link_libraries(core PUBLIC engine PkgConfig::GTK PkgConfig::PULSE PkgConfig::CURL av jpeg_dep)
 
 add_executable(opendial src/main.cpp ${WIN_SRC}/sigtext.cpp)
 set_target_properties(opendial PROPERTIES CXX_STANDARD 17)
 target_link_libraries(opendial core)
 target_compile_definitions(opendial PRIVATE HIDEF_VERSION="${OPENDIAL_VERSION}")
+
+# Cover art online: unit tests (shared with Windows); "coverart_tests --live" looks up real songs.
+add_executable(coverart_tests EXCLUDE_FROM_ALL ${CMAKE_SOURCE_DIR}/../windows/tests/coverart_tests.cpp)
+set_target_properties(coverart_tests PROPERTIES CXX_STANDARD 17)
+target_link_libraries(coverart_tests core)
 
 set(DATA_OUT ${CMAKE_BINARY_DIR}/data)
 add_custom_command(TARGET opendial POST_BUILD
