@@ -1,4 +1,5 @@
 #include "radio.hpp"
+#include "coverart.hpp"
 #include "engine.hpp"
 #include "stations.hpp"
 #include "util.hpp"
@@ -394,11 +395,26 @@ std::string Radio::logo(int program) const {
     if (!radioOn_ || retuning_) return {};
     return eng::logo(program);
 }
+// The station's own art always wins; a blocked picture or the logo sent again as "art" doesn't
+// count, and then - if the setting is on - the cover found online for the song (coverart.hpp;
+// never waits).
 std::string Radio::art(int program) const {
     if (!radioOn_ || retuning_) return {};
     std::string a = eng::art(program);
-    if (!a.empty() && artblock::isBlocked(a)) return {};
-    return a;
+    if (!a.empty() && (artblock::isBlocked(a) || a == eng::logo(program))) a.clear();
+    if (!a.empty() || !coverart::enabled()) return a;
+    for (const Program &p : programs()) {
+        if (p.number != program) continue;
+        std::string c = coverart::picture(p.artist, p.title);
+        return c.empty() || artblock::isBlocked(c) ? std::string() : c;
+    }
+    return {};
+}
+std::string Radio::coverArtKey(int program) const {
+    if (!coverart::enabled()) return {};
+    for (const Program &p : programs())
+        if (p.number == program) return p.artist + "|" + p.title + "|" + std::to_string(coverart::version());
+    return "on";
 }
 std::string Radio::startRecording(const std::string &station) {
     if (!radioOn_ || retuning_ || !eng::isStreaming()) return "Recording starts once the station is playing.";

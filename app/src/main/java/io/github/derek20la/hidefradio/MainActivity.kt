@@ -801,7 +801,7 @@ class MainActivity : AppCompatActivity() {
         // another station's (LogoCache.fits): 91X's analog played under KDSC's saved logo.
         val savedFits = service == null ||
             LogoCache.fits(this, freqHz, shownSignal.station, shownSignal.analog, shownSignal.rdsPi)
-        val key = "${service?.pictureGen()}/$program/$freqHz/$otherAnalog/$savedFits/${LogoCache.version}/${ArtBlock.version}"
+        val key = "${service?.pictureGen()}/$program/$freqHz/$otherAnalog/$savedFits/${LogoCache.version}/${ArtBlock.version}/${service?.coverArtKey(program)}"
         if (key == shownPicturesKey) return
         shownPicturesKey = key
 

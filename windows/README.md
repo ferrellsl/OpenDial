@@ -26,6 +26,12 @@ for Windows and keeps your settings and favorites.
   back. The app remembers the choice (since 1.0.5).
 - Blocks ads: right-click or tap/hold for tablets on the ad image and choose "Block this picture".
   Settings clears the list.
+- Cover art online (optional, off by default): for stations that send only their logo or ads
+  instead of the song's cover, Settings > "Look up missing cover art online" finds the cover by
+  artist and title (iTunes, then MusicBrainz and the Cover Art Archive). The station's own art
+  always wins. Covers are kept in %LOCALAPPDATA%\HiDefRadio\cover_art with a size limit
+  (50 MB unless you choose otherwise) and an age limit (30 days); "Clear cover art cache"
+  empties it. Only the song's artist and title are sent (see PRIVACY.md).
 - Signal details: MER, BER, sync, gain, analog quieting, RDS, blend and alignment, and the
   station's FCC record, and the OpenStreetMap credit for the maps. Click the signal line or the "Signal details" heading to show or
   hide them. When they are hidden, the maps take their place.

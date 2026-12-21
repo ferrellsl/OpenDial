@@ -197,6 +197,27 @@ class SettingsActivity : AppCompatActivity() {
                     true
                 }
             }
+            // Cover art online: what the cache holds, and "Clear cover art cache now".
+            findPreference<Preference>("cover_art_clear")?.let { pref ->
+                val context = requireContext()
+                fun showUsage() {
+                    val (bytes, count) = CoverArt.usage(context)
+                    pref.summary = getString(R.string.cover_art_usage,
+                        android.text.format.Formatter.formatShortFileSize(context, bytes), count)
+                }
+                showUsage()
+                pref.setOnPreferenceClickListener {
+                    CoverArt.clear(context)
+                    showUsage()
+                    true
+                }
+            }
+            for (key in listOf(Settings.KEY_COVER_ART_MB, Settings.KEY_COVER_ART_DAYS)) {
+                findPreference<Preference>(key)?.setOnPreferenceChangeListener { _, _ ->
+                    view?.post { CoverArt.trimSoon(requireContext()) }    // after the new value is saved
+                    true
+                }
+            }
             findPreference<Preference>(KEY_VERSION)?.summary = versionSummary()
 
             // Build 7: "Getting started" → the welcome card of the first start, again.
