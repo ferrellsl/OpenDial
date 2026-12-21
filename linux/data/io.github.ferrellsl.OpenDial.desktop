@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OpenDial
+GenericName=HD Radio receiver
+Comment=Hybrid digital (HD Radio) and analog FM/AM radio for RTL-SDR
+Exec=opendial
+Icon=opendial
+Terminal=false
+Categories=AudioVideo;Audio;Player;HamRadio;
+Keywords=radio;HD Radio;NRSC-5;FM;AM;RTL-SDR;SDR;
+StartupWMClass=opendial

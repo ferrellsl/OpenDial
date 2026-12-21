@@ -11,6 +11,7 @@ enum AudioSource { SOURCE_HD = 0, SOURCE_ANALOG = 1, SOURCE_AUTO = 2 };
 
 std::string openDongle(int index);          // index 0 = the first RTL-SDR
 std::string openTcp(const std::string &host, int port);
+std::string openSpy(const std::string &host, int port);   // 2.1: SpyServer (Airspy HF+ ...)
 void closeDongle();
 bool isDongleOpen();
 std::string startStream(int freqHz, int gainTenthsDb, int hintTenthsDb);

@@ -743,7 +743,7 @@ class MainActivity : AppCompatActivity() {
             hint.text = when {
                 problem.isNotEmpty() -> getString(R.string.hint_tcp_problem, problem)
                 host.isEmpty() -> getString(R.string.hint_tcp_no_host)
-                else -> getString(R.string.hint_tcp_server, "$host:${Settings.tcpPort(this)}")
+                else -> getString(R.string.hint_tcp_server, "$host:${Settings.tcpPort(this)}", Settings.serverName(this))
             }
             if (problem.isNotEmpty() || host.isEmpty()) hint.setTextColor(color(R.color.signal_holding))
             else hintColors?.let { hint.setTextColor(it) }
@@ -801,7 +801,7 @@ class MainActivity : AppCompatActivity() {
         // another station's (LogoCache.fits): 91X's analog played under KDSC's saved logo.
         val savedFits = service == null ||
             LogoCache.fits(this, freqHz, shownSignal.station, shownSignal.analog, shownSignal.rdsPi)
-        val key = "${service?.pictureGen()}/$program/$freqHz/$otherAnalog/$savedFits/${LogoCache.version}/${ArtBlock.version}"
+        val key = "${service?.pictureGen()}/$program/$freqHz/$otherAnalog/$savedFits/${LogoCache.version}/${ArtBlock.version}/${service?.coverArtKey(program)}"
         if (key == shownPicturesKey) return
         shownPicturesKey = key
 
@@ -2386,6 +2386,7 @@ class MainActivity : AppCompatActivity() {
             .setAction(RadioService.ACTION_START)
             .putExtra(RadioService.EXTRA_TCP_HOST, host)
             .putExtra(RadioService.EXTRA_TCP_PORT, Settings.tcpPort(this))
+            .putExtra(RadioService.EXTRA_SPY, Settings.useSpy(this))
         ContextCompat.startForegroundService(this, intent)
     }
 

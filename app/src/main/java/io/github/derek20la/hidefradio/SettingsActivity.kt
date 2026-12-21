@@ -122,20 +122,34 @@ class SettingsActivity : AppCompatActivity() {
 
             // --- 1.2: Source ---
             // The server's address: a URL-style keyboard, one line, a hint of what to type.
-            findPreference<EditTextPreference>(Settings.KEY_TCP_HOST)?.setOnBindEditTextListener { edit ->
-                edit.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-                edit.setSingleLine()
-                edit.hint = getString(R.string.setting_tcp_host_hint)
-            }
-            // The port: digits only, 1 .. 65535 (anything else is refused, the old value stays).
-            findPreference<EditTextPreference>(Settings.KEY_TCP_PORT)?.let { pref ->
-                pref.setOnBindEditTextListener { edit ->
-                    edit.inputType = InputType.TYPE_CLASS_NUMBER
+            // (2.1: the same for SpyServer's pair of fields.)
+            for (key in listOf(Settings.KEY_TCP_HOST, Settings.KEY_SPY_HOST))
+                findPreference<EditTextPreference>(key)?.setOnBindEditTextListener { edit ->
+                    edit.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                     edit.setSingleLine()
+                    edit.hint = getString(R.string.setting_tcp_host_hint)
                 }
-                pref.setOnPreferenceChangeListener { _, value ->
-                    (value as? String)?.trim()?.toIntOrNull()?.let { it in 1..65535 } == true
+            // The port: digits only, 1 .. 65535 (anything else is refused, the old value stays).
+            for (key in listOf(Settings.KEY_TCP_PORT, Settings.KEY_SPY_PORT))
+                findPreference<EditTextPreference>(key)?.let { pref ->
+                    pref.setOnBindEditTextListener { edit ->
+                        edit.inputType = InputType.TYPE_CLASS_NUMBER
+                        edit.setSingleLine()
+                    }
+                    pref.setOnPreferenceChangeListener { _, value ->
+                        (value as? String)?.trim()?.toIntOrNull()?.let { it in 1..65535 } == true
+                    }
                 }
+            // 2.1: show only the chosen network server's address fields (none for USB).
+            fun showServerFields(source: String?) {
+                findPreference<Preference>(Settings.KEY_TCP_HOST)?.isVisible = source != Settings.SOURCE_SPY
+                findPreference<Preference>(Settings.KEY_TCP_PORT)?.isVisible = source != Settings.SOURCE_SPY
+                findPreference<Preference>(Settings.KEY_SPY_HOST)?.isVisible = source == Settings.SOURCE_SPY
+                findPreference<Preference>(Settings.KEY_SPY_PORT)?.isVisible = source == Settings.SOURCE_SPY
+            }
+            findPreference<ListPreference>(Settings.KEY_SOURCE)?.let { pref ->
+                showServerFields(pref.value)
+                pref.setOnPreferenceChangeListener { _, value -> showServerFields(value as? String); true }
             }
 
             // --- 1.3 (build 34): Recording ---
@@ -180,6 +194,27 @@ class SettingsActivity : AppCompatActivity() {
                 pref.setOnPreferenceClickListener {
                     ArtBlock.clear(context)
                     pref.summary = getString(R.string.art_block_count, 0)
+                    true
+                }
+            }
+            // Cover art online: what the cache holds, and "Clear cover art cache now".
+            findPreference<Preference>("cover_art_clear")?.let { pref ->
+                val context = requireContext()
+                fun showUsage() {
+                    val (bytes, count) = CoverArt.usage(context)
+                    pref.summary = getString(R.string.cover_art_usage,
+                        android.text.format.Formatter.formatShortFileSize(context, bytes), count)
+                }
+                showUsage()
+                pref.setOnPreferenceClickListener {
+                    CoverArt.clear(context)
+                    showUsage()
+                    true
+                }
+            }
+            for (key in listOf(Settings.KEY_COVER_ART_MB, Settings.KEY_COVER_ART_DAYS)) {
+                findPreference<Preference>(key)?.setOnPreferenceChangeListener { _, _ ->
+                    view?.post { CoverArt.trimSoon(requireContext()) }    // after the new value is saved
                     true
                 }
             }

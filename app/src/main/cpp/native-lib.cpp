@@ -21,6 +21,7 @@
 #include "iqsource.hpp"        // build 17: where the samples come from (the "source split")
 #include "iqsource_usb.hpp"    // build 17: ... the dongle on the USB port (the only file that calls librtlsdr)
 #include "iqsource_tcp.hpp"    // 1.2: ... or on another computer, over the network (rtl_tcp)
+#include "iqsource_spy.hpp"    // 2.1: ... or a receiver shared by SpyServer (Airspy HF+, R2, RTL-SDR)
 #include "fmdemod.hpp"     // M11: our analog FM demodulator
 #include "amdemod.hpp"     // 1.1 (build 18): our analog AM demodulator (synchronous detector, C-QUAM)
 #include "aligner.hpp"     // M11 (11c): measures the analog-vs-HD time offset and loudness
@@ -891,6 +892,24 @@ Java_io_github_derek20la_hidefradio_RadioEngine_openTcpNative(
     return env->NewStringUTF(report.c_str());
 }
 
+// Kotlin (RadioEngine): external fun openSpyNative(host: String, port: Int): String
+// 2.1: like openTcpNative, but for a SpyServer (iq::SpySource, iqsource_spy.hpp): an Airspy HF+,
+// Airspy R2 / Mini or RTL-SDR shared over the network. Its samples are resampled to the radio's
+// 1,488,375 a second. Blocks for up to ~8 s; returns the report, or why it failed.
+extern "C" JNIEXPORT jstring JNICALL
+Java_io_github_derek20la_hidefradio_RadioEngine_openSpyNative(
+        JNIEnv* env, jobject /* this */, jstring jhost, jint port) {
+    if (g_src != nullptr) return env->NewStringUTF("source: already open");
+    const char *h = env->GetStringUTFChars(jhost, nullptr);
+    const std::string host = h != nullptr ? h : "";
+    if (h != nullptr) env->ReleaseStringUTFChars(jhost, h);
+    std::string report;
+    std::unique_ptr<iq::Source> opened = iq::SpySource::open(host, (int)port, &report);
+    std::lock_guard<std::mutex> lock(g_srcMutex);
+    g_src = std::move(opened);
+    return env->NewStringUTF(report.c_str());
+}
+
 // Kotlin (RadioEngine): external fun closeDongleNative()
 // Shuts down the source (for the USB dongle: librtlsdr + libusb). Must run BEFORE Kotlin
 // closes the UsbDeviceConnection (which closes the fd).
@@ -1704,6 +1723,10 @@ static void onSamples(unsigned char *buf, uint32_t len, void * /* ctx */) {
         g_level = sqrtf((float)(sumSquares / len));
         // Same measurement nrsc5's auto-gain uses: 0 dBFS = using the full 0..255 range.
         float peak = 20.0f * log10f((maxS - minS + 1) / 256.0f);
+        // 2.1 test 3: SpyServer rescales its samples to a steady level, so their peaks here say
+        // nothing about overload; it measures the server's own samples instead (issue #2).
+        const float srcPeak = g_src ? g_src->takePeakDbfs() : NAN;
+        if (!std::isnan(srcPeak)) peak = srcPeak;
         g_peakDbfs = peak;
         // M10c: remember the loudest block for the gain watchdog. (Only this
         // thread raises it; the watchdog resets it - if both happen at the same
@@ -1864,6 +1887,13 @@ Java_io_github_derek20la_hidefradio_RadioEngine_startStreamNative(
         g_gainTenths = actual;                            // 9d
         g_gainAuto = false;
         g_gainRemembered = false;                         // M10c
+        g_gainSearchMs = -1;
+    } else if (g_src->autoGainIsReceivers()) {            // 2.1 test 2: SpyServer
+        g_src->setGainMode(false);
+        gainText = "gain set by the server";
+        g_gainTenths = -1;                                // nothing to show, the watchdog stands down
+        g_gainAuto = true;
+        g_gainRemembered = false;
         g_gainSearchMs = -1;
     } else {
         float peak = 0.0f;

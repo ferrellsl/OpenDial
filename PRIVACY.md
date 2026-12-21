@@ -6,6 +6,8 @@ OpenDial does not collect, send or share any personal data. This applies to the 
 
 **No internet.** The radio, the station names, the album art and the traffic and weather maps all come over the air from the dongle. The app does not go online, except to connect to an rtl_tcp server that you set up yourself, and to open a web page when you tap a link such as this one.
 
+**Cover art online (optional, off by default).** If you turn on "Look up missing cover art online" in Settings, then for a song whose station sends no cover of its own the app sends that song's artist and title to the iTunes Search API (Apple) and, if Apple has nothing, to MusicBrainz and the Cover Art Archive, and downloads the cover they return. Nothing else is sent: no account, no location, no station. The covers are kept on the device (Settings shows how much space they use and can clear them).
+
 **Recordings.** Recordings are saved only to the folder you choose, and are never sent anywhere.
 
 **Permissions.** The app asks for USB access to talk to the RTL-SDR dongle, for notifications so it can keep playing in the background, and, only if you use an rtl_tcp server on your home network, for access to nearby devices.

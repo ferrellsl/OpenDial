@@ -22,3 +22,10 @@
 #define IDC_RECLIMIT        1051
 #define IDC_RECFOLDER       1052
 #define IDC_RECBROWSE       1053
+#define IDC_SPYADDR         1054
+#define IDC_SPYLABEL        1055
+#define IDC_COVERART        1060
+#define IDC_CLEARCOVER      1061
+#define IDC_COVERMB         1062
+#define IDC_COVERDAYS       1063
+#define IDC_COVERUSAGE      1064

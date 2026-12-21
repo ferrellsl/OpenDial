@@ -1,4 +1,5 @@
 #include "radio.hpp"
+#include "coverart.hpp"
 #include "engine.hpp"
 #include "stations.hpp"
 #include "util.hpp"
@@ -92,8 +93,28 @@ std::string Radio::message() const {
 
 bool Radio::start() {
     if (radioOn_) return true;
-    std::string report = eng::openDongle(cfg_.device);
-    RLOG("%s", report.c_str());
+    std::string report;
+    if (cfg_.source == 1) {                        // 2.1: a SpyServer on the network
+        std::string host = trim(cfg_.spyAddr);
+        int port = 5555;
+        size_t colon = host.rfind(':');
+        if (colon != std::string::npos && host.find(':') == colon) {
+            port = atoi(host.c_str() + colon + 1);
+            host = host.substr(0, colon);
+        }
+        if (host.size() > 2 && host.front() == '[' && host.back() == ']') host = host.substr(1, host.size() - 2);
+        report = host.empty() ? std::string("SpyServer: no server address set") : eng::openSpy(host, port);
+        RLOG("%s", report.c_str());
+        if (!eng::isDongleOpen()) {
+            std::lock_guard<std::mutex> l(msgMutex_);
+            message_ = host.empty() ? "Set the SpyServer's address in Settings (Receiver: SpyServer), then press Start."
+                                    : trim(report);
+            return false;
+        }
+    } else {
+        report = eng::openDongle(cfg_.device);
+        RLOG("%s", report.c_str());
+    }
     if (!eng::isDongleOpen()) {
         std::lock_guard<std::mutex> l(msgMutex_);
         message_ = "No RTL-SDR receiver found. Plug it in (it needs the WinUSB driver, e.g. from Zadig), then press Start.";
@@ -308,7 +329,8 @@ void Radio::tick() {
             RLOG("Stream stopped by itself - receiver lost");
             stop();
             std::lock_guard<std::mutex> l(msgMutex_);
-            message_ = "The receiver stopped sending (unplugged?). Press Start to try again.";
+            message_ = cfg_.source == 1 ? "Lost the connection to the SpyServer. Press Start to try again."
+                                        : "The receiver stopped sending (unplugged?). Press Start to try again.";
         }
     } else lostSinceMs_ = 0;
 }
@@ -373,11 +395,26 @@ std::string Radio::logo(int program) const {
     if (!radioOn_ || retuning_) return {};
     return eng::logo(program);
 }
+// The station's own art always wins; a blocked picture or the logo sent again as "art" doesn't
+// count, and then - if the setting is on - the cover found online for the song (coverart.hpp;
+// never waits).
 std::string Radio::art(int program) const {
     if (!radioOn_ || retuning_) return {};
     std::string a = eng::art(program);
-    if (!a.empty() && artblock::isBlocked(a)) return {};
-    return a;
+    if (!a.empty() && (artblock::isBlocked(a) || a == eng::logo(program))) a.clear();
+    if (!a.empty() || !coverart::enabled()) return a;
+    for (const Program &p : programs()) {
+        if (p.number != program) continue;
+        std::string c = coverart::picture(p.artist, p.title);
+        return c.empty() || artblock::isBlocked(c) ? std::string() : c;
+    }
+    return {};
+}
+std::string Radio::coverArtKey(int program) const {
+    if (!coverart::enabled()) return {};
+    for (const Program &p : programs())
+        if (p.number == program) return p.artist + "|" + p.title + "|" + std::to_string(coverart::version());
+    return "on";
 }
 std::string Radio::startRecording(const std::string &station) {
     if (!radioOn_ || retuning_ || !eng::isStreaming()) return "Recording starts once the station is playing.";

@@ -1,0 +1,13 @@
+OpenDial for Linux - components added to those in NOTICES.txt
+
+FFmpeg 7.1.6 (libavcodec, libavformat, libavutil): the AAC encoder and the MP4 muxer, used to save
+audio recordings (.m4a). Built without any GPL or non-free parts and linked statically.
+License: GNU LGPL 2.1 or later (LGPL-2.1.txt). Source: https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz
+To link OpenDial with another FFmpeg, build it from source (linux/README.md).
+
+libjpeg-turbo (linked statically): reads the base map and writes the traffic and radar pictures.
+This software is based in part on the work of the Independent JPEG Group.
+License: IJG License, Modified (3-clause) BSD License, zlib License - https://libjpeg-turbo.org/About/License
+
+GTK 3, GLib, Pango, Cairo, gdk-pixbuf, fontconfig and the PulseAudio client library are used from the
+system (shared libraries, GNU LGPL).
