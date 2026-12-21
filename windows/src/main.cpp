@@ -19,6 +19,7 @@
 #include "../res/resource.h"
 #include "engine.hpp"
 #include "imaging.hpp"
+#include "coverart.hpp"
 #include "radio.hpp"
 #include "recorder.hpp"
 #include "rtl-sdr.h"
@@ -34,7 +35,7 @@ extern "C" void hidef_log_open(const char *path);
 extern "C" int __android_log_print(int, const char *, const char *, ...);
 #define ULOG(...) __android_log_print(4, "Window", __VA_ARGS__)
 
-#define HIDEF_VERSION "2.0"
+#define HIDEF_VERSION "2.1-test7"
 
 namespace {
 
@@ -353,7 +354,8 @@ void updatePictures(int freqHz) {
     bool otherAnalog = on && s.otherHd() && s.analog();
     bool savedFits = !on || logocache::fits(freqHz, s.station(), s.analog(), trim(s.str("rdsPi")));
     std::string key = fmt("%d/%d/%d/%d/%d/%d/%d/%d", on ? app.radio->pictureGen() : -1, app.program, freqHz, otherAnalog,
-                          savedFits, logocache::version(), artblock::version(), on);
+                          savedFits, logocache::version(), artblock::version(), on) +
+                      "/" + (on ? app.radio->coverArtKey(app.program) : std::string());   // cover art online
     if (key == app.picturesKey) return;
     app.picturesKey = key;
     app.artBytes = otherAnalog || !on ? "" : app.radio->art(app.program);
@@ -1086,7 +1088,13 @@ void settingsCounts(HWND dlg) {
     SetDlgItemTextW(dlg, IDC_BLOCKED, widen(fmt("Blocked pictures: %d (right-click a picture to block it)", artblock::count())).c_str());
     int logos = (int)listFiles(localDir() + L"\\logos").size();
     SetDlgItemTextW(dlg, IDC_LOGOS, widen(fmt("Saved station logos: %d", logos)).c_str());
+    std::pair<long long, int> cover = coverart::usage();
+    SetDlgItemTextW(dlg, IDC_COVERUSAGE, widen(fmt("%.1f MB, %d pictures", cover.first / 1048576.0, cover.second)).c_str());
 }
+
+// Cover art online: the cache limits offered in Settings.
+static const int COVER_MB[] = {20, 50, 100, 250, 500};
+static const int COVER_DAYS[] = {7, 30, 90, 365};
 
 static int g_spyIndex = 1;                       // which Receiver entry is SpyServer
 
@@ -1131,6 +1139,17 @@ INT_PTR CALLBACK settingsProc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
         }
         if (comboGet(dlg, IDC_AMBW) < 0) comboSet(dlg, IDC_AMBW, 1);
         CheckDlgButton(dlg, IDC_AMDEEMPH, app.cfg.amDeemphasis ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(dlg, IDC_COVERART, app.cfg.coverArt ? BST_CHECKED : BST_UNCHECKED);
+        for (int i = 0; i < 5; i++) {
+            comboAdd(dlg, IDC_COVERMB, fmt("%d MB", COVER_MB[i]));
+            if (COVER_MB[i] == app.cfg.coverArtMb) comboSet(dlg, IDC_COVERMB, i);
+        }
+        if (comboGet(dlg, IDC_COVERMB) < 0) comboSet(dlg, IDC_COVERMB, 1);
+        for (int i = 0; i < 4; i++) {
+            comboAdd(dlg, IDC_COVERDAYS, COVER_DAYS[i] == 365 ? std::string("1 year") : fmt("%d days", COVER_DAYS[i]));
+            if (COVER_DAYS[i] == app.cfg.coverArtDays) comboSet(dlg, IDC_COVERDAYS, i);
+        }
+        if (comboGet(dlg, IDC_COVERDAYS) < 0) comboSet(dlg, IDC_COVERDAYS, 1);
         settingsCounts(dlg);
         for (const char *t : {"Audio (.m4a, about 1 MB a minute)", "IQ samples (.cu8, about 180 MB a minute)", "Audio and IQ"})
             comboAdd(dlg, IDC_RECWHAT, t);
@@ -1170,6 +1189,13 @@ INT_PTR CALLBACK settingsProc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
             }
             return TRUE;
         }
+        case IDC_CLEARCOVER:
+            if (MessageBoxW(dlg, L"Delete the cover art found online? It is looked up again when the songs play.",
+                            L"Clear cover art cache", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+                coverart::clear();
+                settingsCounts(dlg);
+            }
+            return TRUE;
         case IDC_CLEARLOGOS:
             if (MessageBoxW(dlg, L"Delete the saved station logos? Stations send them again.", L"Clear saved logos", MB_YESNO | MB_ICONQUESTION) == IDYES) {
                 logocache::clear();
@@ -1195,7 +1221,12 @@ INT_PTR CALLBACK settingsProc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
             app.cfg.recWhat = std::max(comboGet(dlg, IDC_RECWHAT), 0);
             app.cfg.recIqLimitS = IQ_LIMITS[std::min(std::max(comboGet(dlg, IDC_RECLIMIT), 0), 5)];
             app.cfg.recFolder = g_recFolder;
+            app.cfg.coverArt = IsDlgButtonChecked(dlg, IDC_COVERART) == BST_CHECKED;
+            app.cfg.coverArtMb = COVER_MB[std::min(std::max(comboGet(dlg, IDC_COVERMB), 0), 4)];
+            app.cfg.coverArtDays = COVER_DAYS[std::min(std::max(comboGet(dlg, IDC_COVERDAYS), 0), 3)];
             app.cfg.save();
+            coverart::configure(app.cfg.coverArt, app.cfg.coverArtMb, app.cfg.coverArtDays);
+            if (old.coverArtMb != app.cfg.coverArtMb || old.coverArtDays != app.cfg.coverArtDays) coverart::trimSoon();
             if (running()) {
                 if (old.device != app.cfg.device || old.source != app.cfg.source ||
                     (app.cfg.source == 1 && old.spyAddr != app.cfg.spyAddr)) {
@@ -1666,6 +1697,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), (IUnknown **)&app.dw);
     loadVfdFont();
     app.cfg.load();
+    coverart::setAppVersion(HIDEF_VERSION);
+    coverart::configure(app.cfg.coverArt, app.cfg.coverArtMb, app.cfg.coverArtDays);
     app.program = app.cfg.program;
     app.radarPlaying = false;
 

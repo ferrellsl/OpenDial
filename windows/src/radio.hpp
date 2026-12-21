@@ -56,7 +56,8 @@ public:
     std::vector<Program> programs() const;
     int pictureGen() const;
     std::string logo(int program) const;
-    std::string art(int program) const;   // blocked pictures never come out of here
+    std::string art(int program) const;   // blocked pictures never come out of here; else the cover found online
+    std::string coverArtKey(int program) const;   // what the online cover depends on ("" while off)
     long long soundMs() const;
     const GainKeeper *gainKeeper() const { return keeper_.get(); }
     MapFeed &maps() { return maps_; }

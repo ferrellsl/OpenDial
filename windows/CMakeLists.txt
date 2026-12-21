@@ -81,10 +81,11 @@ target_link_libraries(engine PUBLIC nrsc5 rtlsdr usb-1.0 fftw3f faad_hdc ws2_32)
 
 # ---- the Windows app ----
 add_library(core STATIC src/engine.cpp src/audio.cpp src/util.cpp src/signal.cpp src/stations.cpp
-    src/store.cpp src/imaging.cpp src/mapfeed.cpp src/radio.cpp src/recorder.cpp)
+    src/store.cpp src/imaging.cpp src/mapfeed.cpp src/radio.cpp src/recorder.cpp
+    src/coverart.cpp src/http_win.cpp)
 set_target_properties(core PROPERTIES CXX_STANDARD 17)
 target_compile_definitions(core PUBLIC _WIN32_WINNT=0x0A00 UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _USE_MATH_DEFINES)
-target_link_libraries(core PUBLIC engine ole32 oleaut32 avrt windowscodecs shlwapi bcrypt uuid mfplat mfreadwrite mfuuid)
+target_link_libraries(core PUBLIC engine ole32 oleaut32 avrt windowscodecs shlwapi bcrypt uuid mfplat mfreadwrite mfuuid winhttp)
 
 add_executable(HiDefRadio WIN32 src/main.cpp src/sigtext.cpp res/app.rc)
 set_target_properties(HiDefRadio PROPERTIES CXX_STANDARD 17 OUTPUT_NAME OpenDial)   # OpenDial.exe
@@ -99,3 +100,11 @@ add_custom_command(TARGET HiDefRadio POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HIDEF_CPP}/../assets/usa_basemap.jpg ${DATA_OUT}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${HIDEF_CPP}/../res/font/dseg7_classic_bold.ttf ${DATA_OUT}/fonts/DSEG7Classic-Bold.ttf
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${HIDEF_CPP}/../assets/licenses ${DATA_OUT}/licenses)
+
+# Cover art online: unit tests (title cleanup, cache trimming, JSON); "coverart_tests --live" also
+# looks up real songs on iTunes and MusicBrainz. Not part of the app:  ninja -C build coverart_tests
+add_executable(coverart_tests tests/coverart_tests.cpp)
+set_target_properties(coverart_tests PROPERTIES CXX_STANDARD 17)
+target_include_directories(coverart_tests PRIVATE src)
+target_link_libraries(coverart_tests core)
+target_link_options(coverart_tests PRIVATE -static -municode)

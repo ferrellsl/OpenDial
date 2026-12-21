@@ -42,6 +42,9 @@ void Settings::load() {
     recWhat = std::min(std::max(iniInt(S, L"RecordWhat", 0), 0), 2);
     recIqLimitS = std::max(iniInt(S, L"RecordIqLimit", 60), 0);
     recFolder = widen(iniStr(S, L"RecordFolder"));
+    coverArt = iniInt(S, L"CoverArtOnline", 0) != 0;
+    coverArtMb = std::min(std::max(iniInt(S, L"CoverArtCacheMb", 50), 5), 2000);
+    coverArtDays = std::min(std::max(iniInt(S, L"CoverArtDays", 30), 1), 3650);
     const wchar_t *W = L"Window";
     detailsOpen = iniInt(W, L"DetailsOpen", 0) != 0;
     bigArt = iniInt(W, L"BigArt", 0) != 0;
@@ -87,6 +90,9 @@ void Settings::save() const {
     num(S, L"RecordWhat", recWhat);
     num(S, L"RecordIqLimit", recIqLimitS);
     put(S, L"RecordFolder", narrow(recFolder));
+    num(S, L"CoverArtOnline", coverArt);
+    num(S, L"CoverArtCacheMb", coverArtMb);
+    num(S, L"CoverArtDays", coverArtDays);
     const wchar_t *W = L"Window";
     num(W, L"DetailsOpen", detailsOpen);
     num(W, L"BigArt", bigArt);
