@@ -805,7 +805,7 @@ class MainActivity : AppCompatActivity() {
         if (key == shownPicturesKey) return
         shownPicturesKey = key
 
-        shownArt = if (otherAnalog) null else service?.art(program)
+        shownArt = service?.art(program)            // (another station's HD art never: art() knows)
         val art = shownArt?.let { decode(it) }
         val logo = if (otherAnalog) null else
             (service?.logo(program) ?: (if (savedFits) LogoCache.load(this, freqHz, program) else null))?.let { decode(it) }
@@ -837,7 +837,8 @@ class MainActivity : AppCompatActivity() {
         // or the HD hasn't arrived yet) - and also while you hear the analog of a frequency
         // whose HD is ANOTHER station's (the HD's name, program and song aren't this one's).
         val otherAnalog = running && signal.otherHd && signal.analog
-        val rdsMode = running && ((signal.station.isEmpty() && programs.isEmpty()) || otherAnalog)
+        // And once the HD has been gone for a while: its song is an old one (rdssong.hpp).
+        val rdsMode = running && ((signal.station.isEmpty() && programs.isEmpty()) || otherAnalog || signal.rdsSong)
 
         // Station: the call sign from the station, or the frequency until it arrives.
         // M12: no HD name -> the name RDS gives.

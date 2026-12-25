@@ -57,6 +57,7 @@ public:
     int pictureGen() const;
     std::string logo(int program) const;
     std::string art(int program) const;   // blocked pictures never come out of here; else the cover found online
+    bool songFromRds(const Sig &s) const;         // the song is the analog's (RDS), not the HD's
     std::string coverArtKey(int program) const;   // what the online cover depends on ("" while off)
     long long soundMs() const;
     const GainKeeper *gainKeeper() const { return keeper_.get(); }

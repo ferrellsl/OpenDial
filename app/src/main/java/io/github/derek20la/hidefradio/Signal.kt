@@ -115,6 +115,7 @@ data class Signal(
     val rdsRtOther: String,   // build 37: the newest RadioText that isn't just a piece of rdsPsText (91X: its app ad)
     val rdsTitle: String,     // RT+ tags: song title / artist, when the station marks them
     val rdsArtist: String,
+    val rdsSong: Boolean,     // the analog has been playing for a while: the song is the RDS's, not the HD's old one (rdssong.hpp)
     val rdsPty: Int,          // program type number 0-31 (-1 = not known) - names: Rds.ptyName()
     // M12 step 2: is the HD the same station as the analog? (the RDS PI against the HD's
     // call sign; kept until the next tune, also while the demodulator is off)
@@ -338,6 +339,7 @@ data class Signal(
                 rdsRtOther = str("rdsRtOther").trim(),                 // build 37
                 rdsTitle = str("rdsTitle").trim(),
                 rdsArtist = str("rdsArtist").trim(),
+                rdsSong = str("rdsSong") == "1",
                 rdsPty = long("rdsPty", -1).toInt(),
                 hdSame = long("hdSame", 0).toInt(),                    // M12 step 2
                 hdSameCall = str("hdSameCall").trim(),

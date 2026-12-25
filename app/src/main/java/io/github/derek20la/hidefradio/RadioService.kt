@@ -768,6 +768,30 @@ class RadioService : MediaBrowserService() {
      */
     fun art(program: Int): ByteArray? {
         if (silentNow) return null
+        val s = signal()
+        if (songFromRds(s)) {
+            // The HD's own art only while it is still the same song.
+            if (!(s.otherHd && s.analog) && sameSong(program, s)) hdArt(program)?.let { return it }
+            return CoverArt.picture(this, s.rdsArtist, s.rdsTitle)?.takeUnless { ArtBlock.isBlocked(this, it) }
+        }
+        return hdArt(program)
+    }
+
+    /**
+     * Does the song come from the analog's RDS? Without any HD here, while the analog of a
+     * frequency whose HD is another station's plays, and once the HD has been gone for a while
+     * (rdssong.hpp).
+     */
+    fun songFromRds(s: Signal): Boolean =
+        s.rdsSong || (s.otherHd && s.analog) || (s.station.isEmpty() && programs().isEmpty())
+
+    private fun sameSong(program: Int, s: Signal): Boolean {
+        val hd = programs().firstOrNull { it.number == program } ?: return false
+        val rds = CoverArtText.clean(s.rdsArtist, s.rdsTitle) ?: return false
+        return CoverArtText.clean(hd.artist, hd.title)?.key == rds.key
+    }
+
+    private fun hdArt(program: Int): ByteArray? {
         val sent = RadioEngine.getArtNative(program)
             ?.takeUnless { ArtBlock.isBlocked(this, it) || it.contentEquals(RadioEngine.getLogoNative(program)) }
         if (sent != null || !Settings.coverArtOnline(this)) return sent
@@ -780,6 +804,8 @@ class RadioService : MediaBrowserService() {
      * CoverArt.version ("" while the setting is off).
      */
     fun coverArtKey(program: Int): String {
+        val s = signal()
+        if (songFromRds(s)) return "rds|${s.rdsArtist}|${s.rdsTitle}|${CoverArt.version}"
         if (!Settings.coverArtOnline(this)) return ""
         val song = programs().firstOrNull { it.number == program } ?: return "on"
         return "${song.artist}|${song.title}|${CoverArt.version}"
@@ -1395,8 +1421,9 @@ class RadioService : MediaBrowserService() {
         //   Madonna · KRTH 101.1 FM                         99.5 Find Hope Here! KKLA
         // Build 19: AM too (analog AM: no RDS, so the frequency is the name - "1260 AM").
         val noHd = callSign.isEmpty() && programs().isEmpty()
-        if (noHd || (s.otherHd && s.analog)) {
-            val rdsName = s.rdsName.ifEmpty { s.hdSameCall }
+        // And once the HD has been gone for a while: its song is an old one (rdssong.hpp).
+        if (noHd || s.rdsSong || (s.otherHd && s.analog)) {
+            val rdsName = s.rdsName.ifEmpty { s.hdSameCall }.ifEmpty { if (s.otherHd) "" else callSign }
             val station = listOf(rdsName, FmBand.bandText(freqHz)).filter { it.isNotBlank() }.joinToString(" ")
             val type = Rds.ptyName(s.rdsPty, Settings.band(this) == FmBand.AMERICAS)
             val album = if (type.isNotEmpty()) "$station · $type" else station
@@ -1407,8 +1434,10 @@ class RadioService : MediaBrowserService() {
                 s.rdsPsText.isNotBlank() -> s.rdsPsText to station
                 else -> station to s.rdsRt.ifEmpty { type }
             }
-            // The other station's HD logo / art would be the wrong picture -> none then.
-            val key = if (s.otherHd) PICTURE_NONE else "live/${pictureGen()}/$freqHz/0/${LogoCache.version}/$savedLogoFits"
+            // The other station's HD logo / art would be the wrong picture -> only a cover found for the RDS's song.
+            val cover = "${ArtBlock.version}/${coverArtKey(currentProgram())}"
+            val key = if (s.otherHd) "$PICTURE_ART_ONLY$cover"
+                      else "live/${pictureGen()}/$freqHz/0/${LogoCache.version}/$savedLogoFits/$cover"
             return NowPlaying(line1, line2, album, key)
         }
         val number = currentProgram()
@@ -1438,15 +1467,12 @@ class RadioService : MediaBrowserService() {
     private fun pictureFor(key: String): Bitmap? {
         if (key == pictureKey) return picture
         pictureKey = key
-        if (key == PICTURE_NONE) {                  // M12 step 2
-            picture = null
-            return null
-        }
         val bytes = if (pendingFreqHz > 0) {
             LogoCache.load(this, pendingFreqHz, pendingProgram)
         } else {
             val number = currentProgram()
-            art(number) ?: logo(number) ?: (if (savedLogoFits) LogoCache.load(this, freqHz, number) else null)
+            art(number) ?: if (key.startsWith(PICTURE_ART_ONLY)) null        // M12 step 2: no logo then
+            else logo(number) ?: (if (savedLogoFits) LogoCache.load(this, freqHz, number) else null)
         }
         picture = bytes?.let { shrink(BitmapFactory.decodeByteArray(it, 0, it.size)) }
         return picture
@@ -1677,7 +1703,7 @@ class RadioService : MediaBrowserService() {
         private const val NOTIFICATION_EVERY_MS = 2_000L  // M10a: was 5 s (only redraws on changes now)
         private const val SKIP_DELAY_MS = 600L            // M10a: wait for more ⏮ ⏭ presses
         private const val MAX_PICTURE_PX = 720            // M10a: notification picture size limit
-        private const val PICTURE_NONE = "none"           // M12 step 2: nowPlaying() wants no picture
+        private const val PICTURE_ART_ONLY = "art/"       // M12 step 2: nowPlaying() wants no logo, just the song's cover
         private const val GAIN_TICK_MS = 1_000L           // M10c: gain watchdog, once a second
         private const val MAP_TICK_MS = 2_000L            // traffic and weather files
         private const val ALIGN_TICK_MS = 2_000L          // 11c: ask the aligner every 2 s

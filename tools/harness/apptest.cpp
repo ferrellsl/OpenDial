@@ -163,6 +163,15 @@ int main(int argc, char **argv) {
             if (getenv("SIGDUMP") && !dumped && t >= atof(getenv("SIGDUMP"))) { dumped = true; printf("---- getSignalNative at %.2f s ----\n%s----\n", t, sig.c_str()); }
             std::map<std::string, std::string> kv; std::stringstream ss(sig); std::string line;
             while (getline(ss, line)) { size_t eq = line.find('='); if (eq != std::string::npos) kv[line.substr(0, eq)] = line.substr(eq + 1); }
+            {   // which song the app shows: the HD's, or the RDS's (rdssong.hpp) - a line when it changes
+                std::stringstream ps(str(J(getProgramsNative)(E, nullptr))); std::string row, hd;
+                if (getline(ps, row)) { std::vector<std::string> c; std::stringstream rs(row); std::string x; while (getline(rs, x, '\t')) c.push_back(x);
+                    if (c.size() >= 5) hd = c[3] + " / " + c[4]; }
+                std::string rds = kv["rdsArtist"] + " / " + kv["rdsTitle"], from = kv["rdsSong"] == "1" ? "RDS" : row.empty() ? "RDS (no HD)" : "HD";
+                std::string now = from + "|" + hd + "|" + rds; static std::string last;
+                if (now != last) printf("%7.2f  SONG from %s   HD: %s   RDS: %s\n", t, from.c_str(), hd.c_str(), rds.c_str());
+                last = now;
+            }
             printf("%7.2f  prog %d  synced %s  hd %-4s %2s%% demod %2s%%  align %-9s %7s ms %s fr r %s n=%s/%s  blend %-8s toHd %s toAnalog %s  '%s'  clock %s ppm (%s, in use %s, err %s fr, tuning says %s%s%s%s, scatter x%s) carrier %s Hz  rds %s '%s'%s%s same %s '%s' contest %s own %s%s\n", t, (int)J(getProgramNative)(E, nullptr),
                    kv["synced"].c_str(), kv["hdSearch"].c_str(), kv["hdLoadPct"].c_str(), kv["fmLoadPct"].c_str(),
                    kv["alignState"].c_str(), kv["alignMs"].c_str(), kv["alignFrames"].c_str(), kv["alignCorr"].c_str(), kv["alignCount"].c_str(), kv["alignTries"].c_str(),

@@ -22,7 +22,8 @@
 #include "iqsource_usb.hpp"    // build 17: ... the dongle on the USB port (the only file that calls librtlsdr)
 #include "iqsource_tcp.hpp"    // 1.2: ... or on another computer, over the network (rtl_tcp)
 #include "iqsource_spy.hpp"    // 2.1: ... or a receiver shared by SpyServer (Airspy HF+, R2, RTL-SDR)
-#include "fmdemod.hpp"     // M11: our analog FM demodulator
+#include "fmdemod.hpp"
+#include "rdssong.hpp"     // M11: our analog FM demodulator
 #include "amdemod.hpp"     // 1.1 (build 18): our analog AM demodulator (synchronous detector, C-QUAM)
 #include "aligner.hpp"     // M11 (11c): measures the analog-vs-HD time offset and loudness
 #include "blend.hpp"       // M11 (11d): the analog <-> HD blend ("HD Radio: Auto")
@@ -392,6 +393,8 @@ static std::atomic<float> g_amStereo{0.0f};                // C-QUAM stereo amou
 // LEAF lock (never held while taking another).
 static std::mutex g_rdsMutex;
 static rds::Status g_rds;
+static rdssong::RdsSong g_rdsSongRule;                    // streaming thread only (rdssong.hpp)
+static std::atomic<int> g_rdsSong{0};                     // 1 = the song on the screen comes from the RDS
 static uint32_t g_rdsSerial = 0;                          // streaming thread only: the decoder's change counter last copied
 // M12 step 2 / build 10: "is the HD the same station as the analog?" - worked out by
 // stationid.hpp (g_ident) from the analog's RDS code, the HD's name (SIS), the FCC list of
@@ -802,6 +805,17 @@ static void demodAnalog(const unsigned char *buf, uint32_t len) {
         g_ident.tick(tNow, g_fm.rds().lately());
     }
     applyIdentity();                                  // (outside g_rdsMutex)
+    {   // the RDS's song instead of the HD's old one, once the analog has played for a while (rdssong.hpp)
+        const int src = g_audioSource.load();
+        bool heard = src == SOURCE_ANALOG;
+        if (src == SOURCE_AUTO && g_program.load() == 0) {
+            blend::Status b = g_blend.status();
+            heard = b.state == blend::ANALOG && !b.alone;
+        }
+        bool tagged;
+        { std::lock_guard<std::mutex> lock(g_rdsMutex); tagged = !g_rds.title.empty(); }
+        g_rdsSong = g_rdsSongRule.tick((double)g_iqBlockStart / SAMPLE_RATE, heard, tagged) ? 1 : 0;
+    }
     if (g_audioSource.load() == SOURCE_ANALOG) g_audioCv.notify_one();
     // Load: processor time spent here vs the time this block of samples represents.
     double blockMs = len / 2.0 / SAMPLE_RATE * 1000.0;
@@ -1952,6 +1966,7 @@ Java_io_github_derek20la_hidefradio_RadioEngine_startStreamNative(
     g_foreign = false;
     g_blend.setAnalogForeign(false);
     g_rdsSerial = g_fm.rds().serial();
+    g_rdsSongRule.newTune(); g_rdsSong = 0;
     g_fmLoadPct = 0;
     g_fmLoad.reset();                        // 9i
     g_align.reset();                         // 11c: alignment starts fresh too
@@ -2472,6 +2487,8 @@ Java_io_github_derek20la_hidefradio_RadioEngine_getSignalNative(JNIEnv* env, job
         out += "rdsRtOther=" + clean(r.rtOther) + "\n";         // build 37: RadioText that isn't a piece of it
         out += "rdsTitle=" + clean(r.title) + "\n";
         out += "rdsArtist=" + clean(r.artist) + "\n";
+        // 1 = you have been hearing the analog for a while: show the RDS's song, not the HD's (rdssong.hpp)
+        out += std::string("rdsSong=") + (g_mode == NRSC5_MODE_FM && demodWanted() && g_rdsSong.load() ? "1" : "0") + "\n";
     }
     // M12 step 2: is the HD the same station as the analog? 0 = can't tell, 1 = yes (RDS PI
     // = the HD call sign), 2 = no (another station's HD). hdSameCall = the analog's call

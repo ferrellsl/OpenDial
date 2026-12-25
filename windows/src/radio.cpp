@@ -402,6 +402,19 @@ std::string Radio::art(int program) const {
     if (!radioOn_ || retuning_) return {};
     std::string a = eng::art(program);
     if (!a.empty() && (artblock::isBlocked(a) || a == eng::logo(program))) a.clear();
+    Sig s = signal();
+    if (songFromRds(s)) {
+        // The HD's own art only while it is still the same song (and never another station's).
+        std::string artist = trim(s.str("rdsArtist")), title = trim(s.str("rdsTitle"));
+        covertext::Query rds, hd;
+        bool same = false;
+        if (!(s.otherHd() && s.analog()) && covertext::clean(artist, title, rds))
+            for (const Program &p : programs())
+                if (p.number == program) same = covertext::clean(p.artist, p.title, hd) && hd.key() == rds.key();
+        if (same && !a.empty()) return a;
+        std::string c = coverart::enabled() ? coverart::picture(artist, title) : std::string();
+        return c.empty() || artblock::isBlocked(c) ? std::string() : c;
+    }
     if (!a.empty() || !coverart::enabled()) return a;
     for (const Program &p : programs()) {
         if (p.number != program) continue;
@@ -410,7 +423,14 @@ std::string Radio::art(int program) const {
     }
     return {};
 }
+// Does the song come from the analog's RDS? Without any HD here, while the analog of a frequency
+// whose HD is another station's plays, and once the HD has been gone for a while (rdssong.hpp).
+bool Radio::songFromRds(const Sig &s) const {
+    return s.rdsSong() || (s.otherHd() && s.analog()) || (s.station().empty() && programs().empty());
+}
 std::string Radio::coverArtKey(int program) const {
+    Sig s = signal();
+    if (songFromRds(s)) return "rds|" + s.str("rdsArtist") + "|" + s.str("rdsTitle") + "|" + std::to_string(coverart::version());
     if (!coverart::enabled()) return {};
     for (const Program &p : programs())
         if (p.number == program) return p.artist + "|" + p.title + "|" + std::to_string(coverart::version());

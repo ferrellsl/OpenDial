@@ -358,7 +358,7 @@ void updatePictures(int freqHz) {
                       "/" + (on ? app.radio->coverArtKey(app.program) : std::string());   // cover art online
     if (key == app.picturesKey) return;
     app.picturesKey = key;
-    app.artBytes = otherAnalog || !on ? "" : app.radio->art(app.program);
+    app.artBytes = !on ? "" : app.radio->art(app.program);   // (another station's HD art never: art() knows)
     app.logoBytes.clear();
     if (!otherAnalog) {
         if (on) app.logoBytes = app.radio->logo(app.program);
@@ -573,7 +573,7 @@ NowText nowText() {
     bool on = running();
     const Sig &s = app.shown;
     bool otherAnalog = on && s.otherHd() && s.analog();
-    bool rdsMode = on && ((s.station().empty() && app.programs.empty()) || otherAnalog);
+    bool rdsMode = on && ((s.station().empty() && app.programs.empty()) || otherAnalog || s.rdsSong());
     // program: "HD1 · Adult Hits"; an RDS station: "FM · Religious talk"
     const Program *prog = rdsMode ? nullptr : selectedProgram();
     if (rdsMode) {

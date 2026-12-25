@@ -38,6 +38,7 @@ struct Sig {
     std::string station() const;
     std::string slogan() const;
     std::string rdsName() const;   // call letters, or a PS name that stands still
+    bool rdsSong() const { return b("rdsSong"); }   // the analog has played for a while: the song is the RDS's (rdssong.hpp)
     std::string rdsLine1() const;
     std::string rdsLine2() const;
 
