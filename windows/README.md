@@ -31,7 +31,10 @@ for Windows and keeps your settings and favorites.
   artist and title (iTunes, then MusicBrainz and the Cover Art Archive). The station's own art
   always wins. Covers are kept in %LOCALAPPDATA%\HiDefRadio\cover_art with a size limit
   (50 MB unless you choose otherwise) and an age limit (30 days); "Clear cover art cache"
-  empties it. Only the song's artist and title are sent (see PRIVACY.md).
+  empties it. Only the song's artist and title are sent (see PRIVACY.md). It needs an internet
+  connection. Since 2.2 it also works on analog FM stations that tag the song in their RDS (RT+).
+- When HD drops out and the analog plays on, the song shown comes from the station's RDS after
+  about 15 seconds, if the station tags its songs (since 2.2; no internet needed).
 - Signal details: MER, BER, sync, gain, analog quieting, RDS, blend and alignment, and the
   station's FCC record, and the OpenStreetMap credit for the maps. Click the signal line or the "Signal details" heading to show or
   hide them. When they are hidden, the maps take their place.
@@ -63,7 +66,7 @@ Replace Driver.
 ## How it is built
 
 The radio engine is the Android app's own native code (`../app/src/main/cpp`: native-lib.cpp,
-the FM/AM demodulators, blend, RDS, and nrsc5 3.2.0, FAAD2, FFTW, librtlsdr and libusb),
+the FM/AM demodulators, blend, RDS, and nrsc5 3.2.0 with fixes from 3.3.1, FAAD2, FFTW, librtlsdr and libusb),
 compiled unchanged for Windows. A small compatibility layer stands in for the Android parts
 (`compat/`): a minimal JNI, Android logging written to a log file, and POSIX sockets mapped to
 Winsock. The dongle is opened by its number instead of an Android USB file descriptor.

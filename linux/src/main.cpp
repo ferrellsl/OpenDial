@@ -36,7 +36,7 @@ extern "C" int __android_log_print(int, const char *, const char *, ...);
 #define ULOG(...) __android_log_print(4, "Window", __VA_ARGS__)
 
 #ifndef HIDEF_VERSION
-#define HIDEF_VERSION "2.1"
+#define HIDEF_VERSION "2.2"
 #endif
 
 // The few Direct2D / DirectWrite names the shared painting code uses, on Cairo / Pango.

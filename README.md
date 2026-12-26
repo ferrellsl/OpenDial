@@ -12,11 +12,14 @@
 
 Stations with the Total Traffic Network or HERE data services send these maps. Each one shows the date and time the station made it, right on the picture. The radar plays through about 90 minutes of frames, which are kept for 3 hours across restarts. Maps appear under the signal line while the signal details are closed; on a tablet, tap the **Signal details** heading to close them. **Double-tap a map to fill the screen**, with bigger buttons and the screen kept on, which suits a tablet used as a car radio; double-tap again to come back. Map data © OpenStreetMap contributors.
 
+**New in 2.2:**
+- **Updated HD decoder (nrsc5):** fixes from nrsc5 3.3.0 and 3.3.1. HD on AM can lock again after the signal drops out; before, one short dropout could end HD on an AM station until you tuned again. New safety checks keep damaged or malformed station data from causing trouble.
+- **Cover art on analog FM stations:** stations that tag the artist and title in their RDS (RT+) now get song covers too. **Cover art lookup is off by default and needs an internet connection**: turn it on in **Settings > "Look up missing cover art online"**.
+- **The right song when HD drops out:** when a weak signal loses HD and the analog plays on, the last HD song used to stay on the screen. Now, after about 15 seconds on the analog, OpenDial shows the song from the station's RDS instead, if the station tags its songs, and goes back to the HD song as soon as HD plays again. This works without the internet.
+
 **Ad image blocking:** stations often send ads as the album art. Hold a finger on the picture and tap **Block**, and it won't be shown again, even when the station re-sends it. **Settings → Clear blocked pictures** clears the list. This blocks pictures only; the audio isn't changed.
 
-**Cover art for stations that send only a logo (optional, off by default):** iHeart stations send real song art, but many other (non-iHeart) HD stations send only their station logo, or ads, where the song's cover should be. For those stations OpenDial can look up the song's cover online by its artist and title (the iTunes Search API, then MusicBrainz and the Cover Art Archive). **This feature is off by default**: turn it on in **Settings > "Look up missing cover art online"**. The station's own song art always wins, only the artist and title are sent, and covers are kept on the device with a size limit (50 MB unless you choose otherwise) and an age limit (30 days); "Clear cover art cache" empties it. A wrong cover can be blocked like an ad picture. See [PRIVACY.md](PRIVACY.md). Since 2.1. Analog FM stations that tag the song in their RDS (RT+) get covers too, with the same setting.
-
-**The right song when HD drops out:** when a weak signal loses HD and the analog plays on, the last HD song used to stay on the screen. Now, after about 15 seconds on the analog, OpenDial shows the song from the station's RDS instead, if the station tags its songs, and goes back to the HD's as soon as the HD plays again.
+**Cover art for stations that send only a logo (optional, off by default):** iHeart stations send real song art, but many other (non-iHeart) HD stations send only their station logo, or ads, where the song's cover should be. For those stations OpenDial can look up the song's cover online by its artist and title (the iTunes Search API, then MusicBrainz and the Cover Art Archive). **This feature is off by default**: turn it on in **Settings > "Look up missing cover art online"**. The station's own song art always wins, only the artist and title are sent, and covers are kept on the device with a size limit (50 MB unless you choose otherwise) and an age limit (30 days); "Clear cover art cache" empties it. A wrong cover can be blocked like an ad picture. See [PRIVACY.md](PRIVACY.md). Since 2.1. Since 2.2 this also works on analog FM, for stations that tag the artist and title in their RDS (RT+). It needs an internet connection.
 
 **32-bit build:** the Releases page also has a `-32bit` APK, for older devices such as 32-bit car head units and old tablets.
 
@@ -50,7 +53,7 @@ An Android radio for the **RTL-SDR dongle**. Plug the dongle into the phone with
 
 No root, no computer, no internet connection needed (a dongle on another computer over your Wi-Fi works too, since 1.2). Everything you hear and see comes from the antenna: audio, station names, song titles, station logos and album art.
 
-> **Status: 2.1**, for Android, Windows and Linux, on the [Releases](https://github.com/ferrellsl/OpenDial/releases) page. HiDef Radio was first developed by derek20la on a Moto G Stylus 2024 (Android 15) with an RTL-SDR Blog V4 in Los Angeles. OpenDial is tested on a Galaxy Tab S7+, a Lenovo Legion Y700, an OPPO Find N5 and Windows 11.
+> **Status: 2.2**, for Android, Windows and Linux, on the [Releases](https://github.com/ferrellsl/OpenDial/releases) page. HiDef Radio was first developed by derek20la on a Moto G Stylus 2024 (Android 15) with an RTL-SDR Blog V4 in Los Angeles. OpenDial is tested on a Galaxy Tab S7+, a Lenovo Legion Y700, an OPPO Find N5 and Windows 11.
 
 <p>
   <img src="store/screenshots/1_hd_station_and_favorites.png" width="250" alt="An HD station with its logo, song title and the favorites strip">

@@ -9,7 +9,7 @@
 # libjpeg-turbo, so the packages need nothing beyond GTK 3, PulseAudio (or PipeWire) and fontconfig.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-VERSION=${1:-2.1}
+VERSION=${1:-2.2}
 DEBVERSION=${VERSION/-test/~test}      # 2.1-test4 -> 2.1~test4: sorts before 2.1 in apt
 [ -z "$DEBREVISION" ] || DEBVERSION=$DEBVERSION-$DEBREVISION   # DEBREVISION=1: 2.1-1, newer than 2.1
 ARCH=$(dpkg --print-architecture)

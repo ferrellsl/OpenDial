@@ -16,10 +16,12 @@ librtlsdr), compiled unchanged, under the Windows window's own layout and painti
 Cover art online (Settings, off by default) uses libcurl; its unit tests are shared with Windows:
 `cmake --build build-linux --target coverart_tests && build-linux/coverart_tests` (`--live` also
 looks up real songs on iTunes and MusicBrainz). The cache is `~/.local/share/opendial/cover_art`.
+It needs an internet connection. Since 2.2 it also works on analog FM stations that tag the song in
+their RDS (RT+). When HD drops out, the song shown comes from the RDS too, without the internet.
 
 ## Packages
 
-    linux/package.sh 2.1-test6  # -> dist/opendial_2.1-test6_amd64.deb and dist/opendial-2.1-test6-linux-x86_64.tar.gz
+    linux/package.sh 2.2  # -> dist/opendial_2.2_amd64.deb and dist/opendial-2.2-linux-x86_64.tar.gz
 
 Run it on Ubuntu 22.04 (the oldest glibc the packages support). It builds a small static FFmpeg
 (AAC encoder and MP4 muxer only) and links it and libjpeg-turbo in, so the packages depend only on
